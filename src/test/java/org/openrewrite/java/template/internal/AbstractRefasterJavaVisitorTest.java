@@ -17,18 +17,28 @@ package org.openrewrite.java.template.internal;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
+import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
+import org.openrewrite.Tree;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Space;
+import org.openrewrite.marker.Markers;
 import org.openrewrite.test.RewriteTest;
 
+import static java.util.Collections.emptyList;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.anyPrimitive;
 import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.EmbeddingOption.SHORTEN_NAMES;
 import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.EmbeddingOption.STATIC_IMPORT_ALWAYS;
 import static org.openrewrite.test.RewriteTest.toRecipe;
 
 class AbstractRefasterJavaVisitorTest implements RewriteTest {
+    private static final JavaType OBJECT = JavaType.buildType("java.lang.Object");
+
     @DocumentExample
     @Test
     void useStaticImports() {
@@ -84,6 +94,103 @@ class AbstractRefasterJavaVisitorTest implements RewriteTest {
               """
           )
         );
+    }
+
+    @Test
+    void referenceComparisonOfTypeVariableSkipsPrimitives() {
+        rewriteRun(
+          spec -> spec.recipe(toRecipe(() -> new AbstractRefasterJavaVisitor() {
+              private final JavaTemplate before$0 = JavaTemplate
+                .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} == #{expected:any(T)}).isTrue()")
+                .genericTypes("T")
+                .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
+                .build();
+              private final JavaTemplate before$1 = JavaTemplate
+                .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} != #{expected:any(T)}).isFalse()")
+                .genericTypes("T")
+                .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
+                .build();
+              private final JavaTemplate after = JavaTemplate
+                .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
+                .genericTypes("T")
+                .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
+                .build();
+
+              @Override
+              public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                  for (JavaTemplate before : new JavaTemplate[]{before$0, before$1}) {
+                      JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                      if (matcher.find()) {
+                          if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
+                              return super.visitMethodInvocation(elem, ctx);
+                          }
+                          return embed(
+                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                            getCursor(),
+                            ctx,
+                            SHORTEN_NAMES
+                          );
+                      }
+                  }
+                  return super.visitMethodInvocation(elem, ctx);
+              }
+          })),
+          java(
+            """
+              import org.assertj.core.api.Assertions;
+
+              class Primitives {
+                  void test(byte b, int i, int j, long l, Integer boxed) {
+                      Assertions.assertThat(b == 1).isTrue();
+                      Assertions.assertThat(i == 5L).isTrue();
+                      Assertions.assertThat(boxed == i).isTrue();
+                      Assertions.assertThat(i == j).isTrue();
+                      Assertions.assertThat(l == 5L).isTrue();
+                      Assertions.assertThat(i != 5L).isFalse();
+                      Assertions.assertThat(i != j).isFalse();
+                  }
+              }
+              """
+          ),
+          java(
+            """
+              import org.assertj.core.api.Assertions;
+
+              class References {
+                  void test(Object o1, Object o2) {
+                      Assertions.assertThat(o1 == o2).isTrue();
+                      Assertions.assertThat(o1 != o2).isFalse();
+                  }
+              }
+              """,
+            """
+              import org.assertj.core.api.Assertions;
+
+              class References {
+                  void test(Object o1, Object o2) {
+                      Assertions.assertThat(o1).isSameAs(o2);
+                      Assertions.assertThat(o1).isSameAs(o2);
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void anyPrimitiveChecksEveryArgument() {
+        assertThat(anyPrimitive(identifier(OBJECT), identifier(OBJECT), identifier(OBJECT))).isFalse();
+        assertThat(anyPrimitive(identifier(OBJECT), identifier(OBJECT), identifier(JavaType.Primitive.Int))).isTrue();
+    }
+
+    @Test
+    void unknownTypesAreNotPrimitive() {
+        assertThat(anyPrimitive(identifier(JavaType.Unknown.getInstance()), identifier(null))).isFalse();
+        assertThat(anyPrimitive(identifier(JavaType.Primitive.String), identifier(JavaType.Primitive.Null))).isFalse();
+    }
+
+    private static J.Identifier identifier(@Nullable JavaType type) {
+        return new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, emptyList(), "x", type, null);
     }
 
     private static class FilesExistsVisitor extends AbstractRefasterJavaVisitor {

@@ -31,21 +31,22 @@ import org.openrewrite.java.template.processor.RefasterTemplateProcessor;
 import org.openrewrite.java.template.processor.TypeAwareProcessor;
 import org.opentest4j.MultipleFailuresError;
 import org.slf4j.Logger;
+import tech.picnic.errorprone.refaster.annotation.OnlineDocumentation;
 
 import javax.annotation.security.RolesAllowed;
 import javax.tools.JavaFileObject;
 import java.io.File;
+import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
-import static org.openrewrite.java.template.Fixtures.expected;
-import static org.openrewrite.java.template.Fixtures.fixture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.openrewrite.java.template.Fixtures.expected;
+import static org.openrewrite.java.template.Fixtures.fixture;
 
 class RefasterTemplateProcessorTest {
     @ParameterizedTest
@@ -180,8 +181,7 @@ class RefasterTemplateProcessorTest {
     }
 
     @Test
-    void jakartaGeneratedAnnotationOverride() throws Exception {
-        // As per https://github.com/google/compile-testing/blob/v0.21.0/src/main/java/com/google/testing/compile/package-info.java#L53-L55
+    void jakartaGeneratedAnnotationOverride() throws IOException {
         Compilation compilation = compile(
           fixture("refaster/UseStringIsEmpty.java"),
           new RefasterTemplateProcessor(),
@@ -190,8 +190,7 @@ class RefasterTemplateProcessorTest {
         assertThat(compilation).hadNoteCount(0);
 
         // Replace import in reference output file and compare with what's generated
-        Path path = Fixtures.EXPECTED.resolve("refaster/UseStringIsEmptyRecipe.java");
-        String source = new String(Files.readAllBytes(path))
+        String source = Files.readString(Fixtures.EXPECTED.resolve("refaster/UseStringIsEmptyRecipe.java"))
           .replace("javax.annotation.Generated", "jakarta.annotation.Generated");
         JavaFileObject expectedSource = JavaFileObjects.forSourceString("refaster.UseStringIsEmptyRecipe", source);
         assertThat(compilation)
@@ -200,7 +199,6 @@ class RefasterTemplateProcessorTest {
     }
 
     private static Compilation compileFixture(String fixturePath) {
-        // As per https://github.com/google/compile-testing/blob/v0.21.0/src/main/java/com/google/testing/compile/package-info.java#L53-L55
         return compile(
           fixture(fixturePath),
           new RefasterTemplateProcessor(),
@@ -213,6 +211,7 @@ class RefasterTemplateProcessorTest {
           .withClasspath(Arrays.asList(
             fileForClass(AfterTemplate.class),
             fileForClass(MethodInvocationMatcher.class),
+            fileForClass(OnlineDocumentation.class),
             fileForClass(ImmutableMap.class),
             fileForClass(Assertions.class),
             fileForClass(org.junit.jupiter.api.Assertions.class),

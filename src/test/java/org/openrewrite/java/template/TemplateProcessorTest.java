@@ -35,7 +35,6 @@ class TemplateProcessorTest {
       "Unqualified",
     })
     void qualification(String qualifier) {
-        // As per https://github.com/google/compile-testing/blob/v0.21.0/src/main/java/com/google/testing/compile/package-info.java#L53-L55
         Compilation compilation = compileFixture("template/ShouldAddClasspathRecipes.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
@@ -120,8 +119,7 @@ class TemplateProcessorTest {
           .hasSourceEquivalentTo(expected("UnnamedPackageTemplate$1_message.java"));
     }
 
-    static Compilation compileFixture(String fixturePath, Object... options) {
-        // As per https://github.com/google/compile-testing/blob/v0.21.0/src/main/java/com/google/testing/compile/package-info.java#L53-L55
-        return compile(fixture(fixturePath), new TemplateProcessor(), options);
+    static Compilation compileFixture(String fixturePath) {
+        return compile(fixture(fixturePath), new TemplateProcessor());
     }
 }

@@ -137,9 +137,6 @@ tasks.named<JavaCompile>("compileJava") {
 
 // Configure test source compilation for Java 25
 tasks.named<JavaCompile>("compileTestJava") {
-    javaCompiler.set(javaToolchains.compilerFor {
-        languageVersion.set(JavaLanguageVersion.of(25))
-    })
     sourceCompatibility = JavaVersion.VERSION_25.toString()
     targetCompatibility = JavaVersion.VERSION_25.toString()
 
@@ -156,6 +153,62 @@ tasks.named<JavaCompile>("compileTestJava") {
             "--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED"
         )
     )
+}
+
+// Annotation processor inputs, and the outputs the processor tests expect from them, which these tests read from disk.
+// Both are compiled as-is, without the processor. The expected recipes get only what a recipe module ships at runtime,
+// so the tests running them catch generated code that relies on the Refaster rules or their dependencies.
+val matchers = sourceSets.create("matchers")
+val fixtures = sourceSets.create("fixtures") {
+    compileClasspath += sourceSets.test.get().output + sourceSets.test.get().compileClasspath
+}
+val expected = sourceSets.create("expected")
+val expectedTest = sourceSets.create("expectedTest")
+
+configurations {
+    "matchersImplementation" { extendsFrom(implementation.get()) }
+    "expectedImplementation" { extendsFrom(getByName("matchersImplementation")) }
+    "expectedTestImplementation" { extendsFrom(getByName("expectedImplementation")) }
+    "expectedTestRuntimeOnly" { extendsFrom(testRuntimeOnly.get()) }
+}
+
+dependencies {
+    "matchersImplementation"(sourceSets.main.get().output)
+    "matchersImplementation"("org.openrewrite:rewrite-java:latest.integration")
+    testImplementation(matchers.output)
+
+    "expectedImplementation"(matchers.output)
+    "expectedCompileOnly"("javax.annotation:javax.annotation-api:1.+")
+
+    "expectedTestImplementation"(expected.output)
+    "expectedTestImplementation"("org.openrewrite:rewrite-test:latest.integration")
+    "expectedTestImplementation"("org.junit.jupiter:junit-jupiter-api:5.13.3")
+}
+
+val java25Compiler = javaToolchains.compilerFor {
+    languageVersion.set(JavaLanguageVersion.of(25))
+}
+sourceSets.matching { it.name != SourceSet.MAIN_SOURCE_SET_NAME }.configureEach {
+    tasks.named<JavaCompile>(compileJavaTaskName) {
+        javaCompiler.set(java25Compiler)
+    }
+}
+
+tasks.test {
+    inputs.files(fixtures.java, expected.java)
+        .withPropertyName("fixtures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+val runExpectedTests = tasks.register<Test>("expectedTest") {
+    description = "Runs the expected recipes in src/expected/java against sample sources."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = expectedTest.output.classesDirs
+    classpath = expectedTest.runtimeClasspath
+}
+
+tasks.check {
+    dependsOn(fixtures.classesTaskName, runExpectedTests)
 }
 
 tasks.withType<Test>().configureEach {

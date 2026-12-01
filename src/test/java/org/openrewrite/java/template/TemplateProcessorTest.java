@@ -16,13 +16,14 @@
 package org.openrewrite.java.template;
 
 import com.google.testing.compile.Compilation;
-import com.google.testing.compile.JavaFileObjects;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.java.template.processor.TemplateProcessor;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
+import static org.openrewrite.java.template.Fixtures.expected;
+import static org.openrewrite.java.template.Fixtures.fixture;
 import static org.openrewrite.java.template.RefasterTemplateProcessorTest.compile;
 
 class TemplateProcessorTest {
@@ -34,93 +35,91 @@ class TemplateProcessorTest {
       "Unqualified",
     })
     void qualification(String qualifier) {
-        // As per https://github.com/google/compile-testing/blob/v0.21.0/src/main/java/com/google/testing/compile/package-info.java#L53-L55
-        Compilation compilation = compileResource("template/ShouldAddClasspathRecipes.java");
+        Compilation compilation = compileFixture("template/ShouldAddClasspathRecipes.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
-          .generatedSourceFile("foo/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_before")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/ShouldAddClasspathRecipe$" + qualifier + "Recipe$1_before.java"));
+          .generatedSourceFile("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_before")
+          .hasSourceEquivalentTo(expected("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_before.java"));
         assertThat(compilation)
-          .generatedSourceFile("foo/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_after")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/ShouldAddClasspathRecipe$" + qualifier + "Recipe$1_after.java"));
+          .generatedSourceFile("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_after")
+          .hasSourceEquivalentTo(expected("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_after.java"));
     }
 
     @Test
     void parameterReuse() {
-        Compilation compilation = compileResource("template/ParameterReuseRecipe.java");
+        Compilation compilation = compileFixture("template/ParameterReuseRecipe.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
-          .generatedSourceFile("foo/ParameterReuseRecipe$1_before")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/ParameterReuseRecipe$1_before.java"));
+          .generatedSourceFile("template/ParameterReuseRecipe$1_before")
+          .hasSourceEquivalentTo(expected("template/ParameterReuseRecipe$1_before.java"));
     }
 
     @Test
     void parserClasspath() {
-        Compilation compilation = compileResource("template/LoggerRecipe.java");
+        Compilation compilation = compileFixture("template/LoggerRecipe.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/LoggerRecipe$1_logger")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/LoggerRecipe$1_logger.java"));
+          .hasSourceEquivalentTo(expected("template/LoggerRecipe$1_logger.java"));
         assertThat(compilation)
           .generatedSourceFile("template/LoggerRecipe$1_info")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/LoggerRecipe$1_info.java"));
+          .hasSourceEquivalentTo(expected("template/LoggerRecipe$1_info.java"));
     }
 
     @Test
     void parserClasspathFromResources() {
-        Compilation compilation = compileResource("template/LoggerRecipeFromResources.java");
+        Compilation compilation = compileFixture("template/LoggerRecipeFromResources.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/LoggerRecipeFromResources$1_logger")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/LoggerRecipeFromResources$1_logger.java"));
+          .hasSourceEquivalentTo(expected("template/LoggerRecipeFromResources$1_logger.java"));
         assertThat(compilation)
           .generatedSourceFile("template/LoggerRecipeFromResources$1_info")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/LoggerRecipeFromResources$1_info.java"));
+          .hasSourceEquivalentTo(expected("template/LoggerRecipeFromResources$1_info.java"));
     }
 
     @Test
     void anonymousClass() {
-        Compilation compilation = compileResource("template/AnonymousClass.java");
+        Compilation compilation = compileFixture("template/AnonymousClass.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/AnonymousClass$1_newInstance")
 //          .contentsAsString(StandardCharsets.UTF_8)
 //          .isEqualTo("");
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/AnonymousClass$1_newInstance.java"));
+          .hasSourceEquivalentTo(expected("template/AnonymousClass$1_newInstance.java"));
     }
 
     @Test
     void generics() {
-        Compilation compilation = compileResource("template/Generics.java");
+        Compilation compilation = compileFixture("template/Generics.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/Generics$1_before")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/Generics$1_before.java"));
+          .hasSourceEquivalentTo(expected("template/Generics$1_before.java"));
         assertThat(compilation)
           .generatedSourceFile("template/Generics$1_after")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/Generics$1_after.java"));
+          .hasSourceEquivalentTo(expected("template/Generics$1_after.java"));
     }
 
     @Test
     void throwNew() {
-        Compilation compilation = compileResource("template/ThrowNewRecipe.java");
+        Compilation compilation = compileFixture("template/ThrowNewRecipe.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/ThrowNewRecipe$1_template")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/ThrowNewRecipe$1_template.java"));
+          .hasSourceEquivalentTo(expected("template/ThrowNewRecipe$1_template.java"));
     }
 
     @Test
     void unnamedPackage() {
-        Compilation compilation = compileResource("template/UnnamedPackage.java");
+        Compilation compilation = compileFixture("UnnamedPackageTemplate.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
-          .generatedSourceFile("UnnamedPackage$1_message")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/UnnamedPackage$1_message.java"));
+          .generatedSourceFile("UnnamedPackageTemplate$1_message")
+          .hasSourceEquivalentTo(expected("UnnamedPackageTemplate$1_message.java"));
     }
 
-    static Compilation compileResource(String resourceName, Object... options) {
-        // As per https://github.com/google/compile-testing/blob/v0.21.0/src/main/java/com/google/testing/compile/package-info.java#L53-L55
-        return compile(JavaFileObjects.forResource(resourceName), new TemplateProcessor(), options);
+    static Compilation compileFixture(String fixturePath) {
+        return compile(fixture(fixturePath), new TemplateProcessor());
     }
 }

@@ -26,17 +26,19 @@ import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Space;
 import org.openrewrite.marker.Markers;
-import org.openrewrite.marker.SearchResult;
 import org.openrewrite.test.RewriteTest;
 
 import static java.util.Collections.emptyList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.java.Assertions.java;
+import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.anyPrimitive;
 import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.EmbeddingOption.SHORTEN_NAMES;
 import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.EmbeddingOption.STATIC_IMPORT_ALWAYS;
 import static org.openrewrite.test.RewriteTest.toRecipe;
 
 class AbstractRefasterJavaVisitorTest implements RewriteTest {
+    private static final JavaType OBJECT = JavaType.buildType("java.lang.Object");
+
     @DocumentExample
     @Test
     void useStaticImports() {
@@ -176,52 +178,15 @@ class AbstractRefasterJavaVisitorTest implements RewriteTest {
     }
 
     @Test
-    void referenceComparisonGuardCoversEveryOperand() {
-        rewriteRun(
-          spec -> spec.recipe(toRecipe(() -> new AbstractRefasterJavaVisitor() {
-              private final JavaTemplate before = JavaTemplate
-                .builder("#{a:any(T)} == #{b:any(T)} && #{b} != #{c:any(T)}")
-                .genericTypes("T")
-                .build();
-
-              @Override
-              public J visitBinary(J.Binary elem, ExecutionContext ctx) {
-                  JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                  if (matcher.find()) {
-                      if (anyPrimitive(matcher.parameter(0), matcher.parameter(1), matcher.parameter(2))) {
-                          return super.visitBinary(elem, ctx);
-                      }
-                      return SearchResult.found(elem);
-                  }
-                  return super.visitBinary(elem, ctx);
-              }
-          })),
-          java(
-            """
-              class A {
-                  boolean test(Object o1, Object o2, Object o3, int i) {
-                      return (o1 == o2 && o2 != o3) || (o1 == o2 && o2 != i);
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean test(Object o1, Object o2, Object o3, int i) {
-                      return (/*~~>*/o1 == o2 && o2 != o3) || (o1 == o2 && o2 != i);
-                  }
-              }
-              """
-          )
-        );
+    void anyPrimitiveChecksEveryArgument() {
+        assertThat(anyPrimitive(identifier(OBJECT), identifier(OBJECT), identifier(OBJECT))).isFalse();
+        assertThat(anyPrimitive(identifier(OBJECT), identifier(OBJECT), identifier(JavaType.Primitive.Int))).isTrue();
     }
 
     @Test
     void unknownTypesAreNotPrimitive() {
-        assertThat(AbstractRefasterJavaVisitor.anyPrimitive(
-          identifier(JavaType.Unknown.getInstance()), identifier(null), identifier(JavaType.Primitive.String), identifier(JavaType.Primitive.Null)))
-          .isFalse();
-        assertThat(AbstractRefasterJavaVisitor.anyPrimitive(identifier(null), identifier(JavaType.Primitive.Int)))
-          .isTrue();
+        assertThat(anyPrimitive(identifier(JavaType.Unknown.getInstance()), identifier(null))).isFalse();
+        assertThat(anyPrimitive(identifier(JavaType.Primitive.String), identifier(JavaType.Primitive.Null))).isFalse();
     }
 
     private static J.Identifier identifier(@Nullable JavaType type) {

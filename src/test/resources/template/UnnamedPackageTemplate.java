@@ -13,24 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import org.openrewrite.ExecutionContext;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaTemplate;
+import org.openrewrite.java.template.Semantics;
 
-/**
- * OpenRewrite `message` template created for {@code UnnamedPackage$1}.
- */
-@SuppressWarnings("all")
-public class UnnamedPackage$1_message {
-    /**
-     * Instantiates a new instance.
-     */
-    public UnnamedPackage$1_message() {}
-
-    /**
-     * Get the {@code JavaTemplate.Builder} to match or replace.
-     * @return the JavaTemplate builder.
-     */
-    public static JavaTemplate.Builder getTemplate() {
-        return JavaTemplate
-                .builder("\"This class is located in the default package\"");
-    }
+public class UnnamedPackageTemplate {
+    JavaIsoVisitor visitor = new JavaIsoVisitor<ExecutionContext>() {
+        JavaTemplate.Builder message = Semantics.expression(this, "message", () -> "This class is located in the default package");
+    };
 }

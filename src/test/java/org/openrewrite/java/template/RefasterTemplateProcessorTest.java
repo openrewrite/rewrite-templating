@@ -49,7 +49,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class RefasterTemplateProcessorTest {
     @ParameterizedTest
     @ValueSource(strings = {
-      "Arrays",
       "AssertThatIsNull",
       "CharacterEscapeAnnotation",
       "ClasspathFromResourcesTransitive",
@@ -64,6 +63,7 @@ class RefasterTemplateProcessorTest {
       "OrElseGetGet",
       "ParameterOrder",
       "SimplifyBooleans",
+      "StringArrays",
       "StringIsEmptyPredicate",
       "TwoVisitMethods",
       "UseStringIsEmpty"

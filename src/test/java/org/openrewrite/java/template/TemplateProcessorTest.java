@@ -39,10 +39,10 @@ class TemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("foo/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_before")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/ShouldAddClasspathRecipe$" + qualifier + "Recipe$1_before.java"));
+          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_before.java"));
         assertThat(compilation)
           .generatedSourceFile("foo/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_after")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/ShouldAddClasspathRecipe$" + qualifier + "Recipe$1_after.java"));
+          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_after.java"));
     }
 
     @Test
@@ -112,11 +112,11 @@ class TemplateProcessorTest {
 
     @Test
     void unnamedPackage() {
-        Compilation compilation = compileResource("template/UnnamedPackage.java");
+        Compilation compilation = compileResource("template/UnnamedPackageTemplate.java");
         assertThat(compilation).succeeded();
         assertThat(compilation)
-          .generatedSourceFile("UnnamedPackage$1_message")
-          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/UnnamedPackage$1_message.java"));
+          .generatedSourceFile("UnnamedPackageTemplate$1_message")
+          .hasSourceEquivalentTo(JavaFileObjects.forResource("template/UnnamedPackageTemplate$1_message.java"));
     }
 
     static Compilation compileResource(String resourceName, Object... options) {

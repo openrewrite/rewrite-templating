@@ -35,28 +35,28 @@ import java.util.*;
 import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.EmbeddingOption.*;
 
 /**
- * OpenRewrite recipe created for Refaster template {@code Arrays}.
+ * OpenRewrite recipe created for Refaster template {@code StringArrays}.
  */
 @SuppressWarnings("all")
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
-public class ArraysRecipe extends Recipe {
+public class StringArraysRecipe extends Recipe {
 
     /**
      * Instantiates a new instance.
      */
-    public ArraysRecipe() {}
+    public StringArraysRecipe() {}
 
     @Override
     public String getDisplayName() {
         //language=markdown
-        return "Refaster template `Arrays`";
+        return "Refaster template `StringArrays`";
     }
 
     @Override
     public String getDescription() {
         //language=markdown
-        return "Recipe created for the following Refaster template:\n```java\npublic class Arrays {\n    \n    @BeforeTemplate\n    String before(String[] strings) {\n        return String.join(\", \", strings);\n    }\n    \n    @AfterTemplate\n    String after(String[] strings) {\n        return String.join(\":\", strings);\n    }\n}\n```\n.";
+        return "Recipe created for the following Refaster template:\n```java\npublic class StringArrays {\n    \n    @BeforeTemplate\n    String before(String[] strings) {\n        return String.join(\", \", strings);\n    }\n    \n    @AfterTemplate\n    String after(String[] strings) {\n        return String.join(\":\", strings);\n    }\n}\n```\n.";
     }
 
     @Override

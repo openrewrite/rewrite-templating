@@ -42,7 +42,7 @@ import java.util.Arrays;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
-import static java.util.Objects.requireNonNull;
+import static org.openrewrite.java.template.Fixtures.fixture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -69,20 +69,20 @@ class RefasterTemplateProcessorTest {
       "UseStringIsEmpty"
     })
     void generateRecipe(String recipeName) {
-        Compilation compilation = compileResource("refaster/" + recipeName + ".java");
+        Compilation compilation = compileFixture("refaster/" + recipeName + ".java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
-        assertThatGeneratedSourceFileMatchesResource(compilation,
-          "foo/" + recipeName + "Recipe",
+        assertThatGeneratedSourceFileMatchesFixture(compilation,
+          "refaster/" + recipeName + "Recipe",
           "refaster/" + recipeName + "Recipe.java");
     }
 
     @Test
     void generateRecipeInDefaultPackage() {
-        Compilation compilation = compileResource("refaster/UnnamedPackage.java");
+        Compilation compilation = compileFixture("UnnamedPackage.java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
-        assertThatGeneratedSourceFileMatchesResource(compilation, "UnnamedPackageRecipe", "refaster/UnnamedPackageRecipe.java");
+        assertThatGeneratedSourceFileMatchesFixture(compilation, "UnnamedPackageRecipe", "UnnamedPackageRecipe.java");
     }
 
     @ParameterizedTest
@@ -90,7 +90,7 @@ class RefasterTemplateProcessorTest {
       "InvalidRecipe",
     })
     void skipRecipeGeneration(String recipeName) {
-        Compilation compilation = compileResource("refaster/" + recipeName + ".java");
+        Compilation compilation = compileFixture("refaster/" + recipeName + ".java");
         assertThat(compilation).succeeded();
         assertEquals(0, compilation.generatedSourceFiles().size(), "Should not generate recipe for " + recipeName);
     }
@@ -115,17 +115,17 @@ class RefasterTemplateProcessorTest {
       "SuppressedWarningsAsTags"
     })
     void nestedRecipes(String recipeName) {
-        Compilation compilation = compileResource("refaster/" + recipeName + ".java");
+        Compilation compilation = compileFixture("refaster/" + recipeName + ".java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
-        assertThatGeneratedSourceFileMatchesResource(compilation,
-          "foo/" + recipeName + "Recipes",
+        assertThatGeneratedSourceFileMatchesFixture(compilation,
+          "refaster/" + recipeName + "Recipes",
           "refaster/" + recipeName + "Recipes.java");
     }
 
     @Test
     void missingArguments() {
-        Compilation compilation = compileResource("refaster/MissingArguments.java");
+        Compilation compilation = compileFixture("refaster/MissingArguments.java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteContaining("@AfterTemplate defines arguments that are not present in all @BeforeTemplate methods");
         assertEquals(0, compilation.generatedSourceFiles().size(), "Must not generate recipe for missing arguments");
@@ -133,24 +133,24 @@ class RefasterTemplateProcessorTest {
 
     @Test
     void extraArguments() {
-        Compilation compilation = compileResource("refaster/ExtraArguments.java");
+        Compilation compilation = compileFixture("refaster/ExtraArguments.java");
         assertThat(compilation).succeeded();
         assertEquals(1, compilation.generatedSourceFiles().size(), "Must generate recipe for discarded arguments");
     }
 
     @Test
     void annotatedUnusedArgument() {
-        Compilation compilation = compileResource("refaster/AnnotatedUnusedArgument.java");
+        Compilation compilation = compileFixture("refaster/AnnotatedUnusedArgument.java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteContaining("Ignoring annotation org.openrewrite.java.template.Matches on unused parameter b");
         assertThat(compilation).hadNoteContaining("Ignoring annotation org.openrewrite.java.template.NotMatches on unused parameter c");
         assertEquals(1, compilation.generatedSourceFiles().size(), "Should warn but generate recipe for discarded arguments");
-        assertThatGeneratedSourceFileMatchesResource(compilation, "foo/AnnotatedUnusedArgumentRecipe", "refaster/AnnotatedUnusedArgumentRecipe.java");
+        assertThatGeneratedSourceFileMatchesFixture(compilation, "refaster/AnnotatedUnusedArgumentRecipe", "refaster/AnnotatedUnusedArgumentRecipe.java");
     }
 
     @Test
     void returnTypeWideningWarning() {
-        Compilation compilation = compileResource("refaster/PreconditionsVerifier.java");
+        Compilation compilation = compileFixture("refaster/PreconditionsVerifier.java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadWarningContaining(
           "@AfterTemplate return type 'Object' is not a subtype of @BeforeTemplate return type 'String'. " +
@@ -161,14 +161,14 @@ class RefasterTemplateProcessorTest {
     void returnTypeWideningWarningInEveryCompilation() {
         // Other tests compile the same template in this JVM, and that must not use up the warning
         String warning = "@AfterTemplate return type 'Object' is not a subtype of @BeforeTemplate return type 'String'.";
-        assertThat(compileResource("refaster/PreconditionsVerifier.java")).hadWarningContaining(warning);
-        assertThat(compileResource("refaster/PreconditionsVerifier.java")).hadWarningContaining(warning);
+        assertThat(compileFixture("refaster/PreconditionsVerifier.java")).hadWarningContaining(warning);
+        assertThat(compileFixture("refaster/PreconditionsVerifier.java")).hadWarningContaining(warning);
     }
 
     @Test
     void returnTypeWideningWarningSuppressed() {
         Compilation compilation = compile(
-          JavaFileObjects.forResource("refaster/PreconditionsVerifier.java"),
+          fixture("refaster/PreconditionsVerifier.java"),
           new RefasterTemplateProcessor(),
           "-Arewrite.javaParserClasspathFrom=resources",
           "-Arewrite.suppressWarnings=true");
@@ -182,26 +182,26 @@ class RefasterTemplateProcessorTest {
     void jakartaGeneratedAnnotationOverride() throws Exception {
         // As per https://github.com/google/compile-testing/blob/v0.21.0/src/main/java/com/google/testing/compile/package-info.java#L53-L55
         Compilation compilation = compile(
-          JavaFileObjects.forResource("refaster/UseStringIsEmpty.java"),
+          fixture("refaster/UseStringIsEmpty.java"),
           new RefasterTemplateProcessor(),
           "-Arewrite.generatedAnnotation=jakarta.annotation.Generated");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
 
         // Replace import in reference output file and compare with what's generated
-        Path path = Path.of(requireNonNull(getClass().getResource("/refaster/UseStringIsEmptyRecipe.java")).toURI());
+        Path path = Fixtures.ROOT.resolve("refaster/UseStringIsEmptyRecipe.java");
         String source = new String(Files.readAllBytes(path))
           .replace("javax.annotation.Generated", "jakarta.annotation.Generated");
         JavaFileObject expectedSource = JavaFileObjects.forSourceString("refaster.UseStringIsEmptyRecipe", source);
         assertThat(compilation)
-          .generatedSourceFile("foo/UseStringIsEmptyRecipe")
+          .generatedSourceFile("refaster/UseStringIsEmptyRecipe")
           .hasSourceEquivalentTo(expectedSource);
     }
 
-    private static Compilation compileResource(String resourceName) {
+    private static Compilation compileFixture(String fixturePath) {
         // As per https://github.com/google/compile-testing/blob/v0.21.0/src/main/java/com/google/testing/compile/package-info.java#L53-L55
         return compile(
-          JavaFileObjects.forResource(resourceName),
+          fixture(fixturePath),
           new RefasterTemplateProcessor(),
           "-Arewrite.javaParserClasspathFrom=resources");
     }
@@ -236,12 +236,12 @@ class RefasterTemplateProcessorTest {
         return new File(url.getPath());
     }
 
-    private static void assertThatGeneratedSourceFileMatchesResource(Compilation compilation, String qualifiedName, String resourceName) {
-        JavaFileObject expectedSource = JavaFileObjects.forResource(resourceName);
+    private static void assertThatGeneratedSourceFileMatchesFixture(Compilation compilation, String qualifiedName, String fixturePath) {
+        JavaFileObject expectedSource = fixture(fixturePath);
 
         // XXX Enable the following lines to overwrite the expected output files
 //        try (java.io.Reader in = compilation.generatedSourceFile(qualifiedName).get().openReader(true);
-//             java.io.Writer out = new java.io.FileWriter("src/test/resources/" + resourceName)) {
+//             java.io.Writer out = new java.io.FileWriter(Fixtures.ROOT.resolve(fixturePath).toFile())) {
 //            char[] buffer = new char[1024];
 //            int len;
 //            while ((len = in.read(buffer)) >= 0) {

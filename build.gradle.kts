@@ -158,14 +158,15 @@ tasks.named<JavaCompile>("compileTestJava") {
     )
 }
 
-// Compiles the annotation processor test inputs and expected outputs as regular sources, without running the
-// processor, so they get IDE support and the expected recipes can be exercised by the tests in src/fixtures/java.
-// The files stay in src/test/resources, as the processor tests load them as classpath resources.
+// Annotation processor inputs and their expected outputs, compiled as-is (without the processor) so that the tests next
+// to them can run the expected recipes. The processor tests read these files from disk.
 val fixtures = sourceSets.create("fixtures") {
-    java.setSrcDirs(listOf("src/test/resources/refaster", "src/test/resources/template", "src/fixtures/java"))
-    resources.setSrcDirs(emptyList<String>())
     compileClasspath += sourceSets.test.get().output + sourceSets.test.get().compileClasspath
     runtimeClasspath += sourceSets.test.get().runtimeClasspath
+}
+
+tasks.test {
+    inputs.dir(fixtures.java.srcDirs.single()).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.named<JavaCompile>("compileFixturesJava") {
@@ -175,7 +176,7 @@ tasks.named<JavaCompile>("compileFixturesJava") {
 }
 
 val fixturesTest by tasks.registering(Test::class) {
-    description = "Runs the expected recipes from src/test/resources against sample sources."
+    description = "Runs the expected recipes in src/fixtures/java against sample sources."
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     testClassesDirs = fixtures.output.classesDirs
     classpath = fixtures.runtimeClasspath

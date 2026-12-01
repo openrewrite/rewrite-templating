@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.java.template.processor.TemplateProcessor;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
+import static org.openrewrite.java.template.Fixtures.expected;
 import static org.openrewrite.java.template.Fixtures.fixture;
 import static org.openrewrite.java.template.RefasterTemplateProcessorTest.compile;
 
@@ -39,10 +40,10 @@ class TemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_before")
-          .hasSourceEquivalentTo(fixture("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_before.java"));
+          .hasSourceEquivalentTo(expected("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_before.java"));
         assertThat(compilation)
           .generatedSourceFile("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_after")
-          .hasSourceEquivalentTo(fixture("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_after.java"));
+          .hasSourceEquivalentTo(expected("template/ShouldAddClasspathRecipes$" + qualifier + "Recipe$1_after.java"));
     }
 
     @Test
@@ -51,7 +52,7 @@ class TemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/ParameterReuseRecipe$1_before")
-          .hasSourceEquivalentTo(fixture("template/ParameterReuseRecipe$1_before.java"));
+          .hasSourceEquivalentTo(expected("template/ParameterReuseRecipe$1_before.java"));
     }
 
     @Test
@@ -60,10 +61,10 @@ class TemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/LoggerRecipe$1_logger")
-          .hasSourceEquivalentTo(fixture("template/LoggerRecipe$1_logger.java"));
+          .hasSourceEquivalentTo(expected("template/LoggerRecipe$1_logger.java"));
         assertThat(compilation)
           .generatedSourceFile("template/LoggerRecipe$1_info")
-          .hasSourceEquivalentTo(fixture("template/LoggerRecipe$1_info.java"));
+          .hasSourceEquivalentTo(expected("template/LoggerRecipe$1_info.java"));
     }
 
     @Test
@@ -72,10 +73,10 @@ class TemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/LoggerRecipeFromResources$1_logger")
-          .hasSourceEquivalentTo(fixture("template/LoggerRecipeFromResources$1_logger.java"));
+          .hasSourceEquivalentTo(expected("template/LoggerRecipeFromResources$1_logger.java"));
         assertThat(compilation)
           .generatedSourceFile("template/LoggerRecipeFromResources$1_info")
-          .hasSourceEquivalentTo(fixture("template/LoggerRecipeFromResources$1_info.java"));
+          .hasSourceEquivalentTo(expected("template/LoggerRecipeFromResources$1_info.java"));
     }
 
     @Test
@@ -86,7 +87,7 @@ class TemplateProcessorTest {
           .generatedSourceFile("template/AnonymousClass$1_newInstance")
 //          .contentsAsString(StandardCharsets.UTF_8)
 //          .isEqualTo("");
-          .hasSourceEquivalentTo(fixture("template/AnonymousClass$1_newInstance.java"));
+          .hasSourceEquivalentTo(expected("template/AnonymousClass$1_newInstance.java"));
     }
 
     @Test
@@ -95,10 +96,10 @@ class TemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/Generics$1_before")
-          .hasSourceEquivalentTo(fixture("template/Generics$1_before.java"));
+          .hasSourceEquivalentTo(expected("template/Generics$1_before.java"));
         assertThat(compilation)
           .generatedSourceFile("template/Generics$1_after")
-          .hasSourceEquivalentTo(fixture("template/Generics$1_after.java"));
+          .hasSourceEquivalentTo(expected("template/Generics$1_after.java"));
     }
 
     @Test
@@ -107,7 +108,7 @@ class TemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("template/ThrowNewRecipe$1_template")
-          .hasSourceEquivalentTo(fixture("template/ThrowNewRecipe$1_template.java"));
+          .hasSourceEquivalentTo(expected("template/ThrowNewRecipe$1_template.java"));
     }
 
     @Test
@@ -116,7 +117,7 @@ class TemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation)
           .generatedSourceFile("UnnamedPackageTemplate$1_message")
-          .hasSourceEquivalentTo(fixture("UnnamedPackageTemplate$1_message.java"));
+          .hasSourceEquivalentTo(expected("UnnamedPackageTemplate$1_message.java"));
     }
 
     static Compilation compileFixture(String fixturePath, Object... options) {

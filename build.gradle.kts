@@ -158,32 +158,54 @@ tasks.named<JavaCompile>("compileTestJava") {
     )
 }
 
-// Annotation processor inputs and their expected outputs, compiled as-is (without the processor) so that the tests next
-// to them can run the expected recipes. The processor tests read these files from disk.
+// Annotation processor inputs, and the outputs the processor tests expect from them, which these tests read from disk.
+// Both are compiled as-is, without the processor. The expected recipes get only what a recipe module ships at runtime,
+// so tests running them catch generated code that relies on the Refaster rules or their dependencies.
 val fixtures = sourceSets.create("fixtures") {
     compileClasspath += sourceSets.test.get().output + sourceSets.test.get().compileClasspath
-    runtimeClasspath += sourceSets.test.get().runtimeClasspath
+}
+val expected = sourceSets.create("expected") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+dependencies {
+    "expectedImplementation"("org.openrewrite:rewrite-java:latest.integration")
+    "expectedImplementation"("org.jspecify:jspecify:latest.release")
+    "expectedCompileOnly"("javax.annotation:javax.annotation-api:1.+")
+    // For `MethodInvocationMatcher`, which the processor tests also put on the compile-testing classpath
+    "expectedImplementation"(sourceSets.test.get().output)
+
+    "expectedImplementation"("org.openrewrite:rewrite-test:latest.integration")
+    "expectedImplementation"("org.junit.jupiter:junit-jupiter-api:5.13.3")
+    "expectedRuntimeOnly"("org.openrewrite:rewrite-java-25:latest.integration")
+    "expectedRuntimeOnly"("org.junit.jupiter:junit-jupiter-engine:5.13.3")
+    "expectedRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+}
+
+listOf(fixtures, expected).forEach {
+    tasks.named<JavaCompile>(it.compileJavaTaskName) {
+        javaCompiler.set(javaToolchains.compilerFor {
+            languageVersion.set(JavaLanguageVersion.of(25))
+        })
+    }
 }
 
 tasks.test {
-    inputs.dir(fixtures.java.srcDirs.single()).withPathSensitivity(PathSensitivity.RELATIVE)
+    listOf(fixtures, expected).forEach {
+        inputs.dir(it.java.srcDirs.single()).withPathSensitivity(PathSensitivity.RELATIVE)
+    }
 }
 
-tasks.named<JavaCompile>("compileFixturesJava") {
-    javaCompiler.set(javaToolchains.compilerFor {
-        languageVersion.set(JavaLanguageVersion.of(25))
-    })
-}
-
-val fixturesTest by tasks.registering(Test::class) {
-    description = "Runs the expected recipes in src/fixtures/java against sample sources."
+val expectedTest by tasks.registering(Test::class) {
+    description = "Runs the expected recipes in src/expected/java against sample sources."
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    testClassesDirs = fixtures.output.classesDirs
-    classpath = fixtures.runtimeClasspath
+    testClassesDirs = expected.output.classesDirs
+    classpath = expected.runtimeClasspath
 }
 
 tasks.check {
-    dependsOn(fixturesTest)
+    dependsOn(fixtures.classesTaskName, expectedTest)
 }
 
 tasks.withType<Test>().configureEach {

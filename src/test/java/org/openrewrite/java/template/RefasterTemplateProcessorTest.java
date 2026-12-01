@@ -42,6 +42,7 @@ import java.util.Arrays;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
+import static org.openrewrite.java.template.Fixtures.expected;
 import static org.openrewrite.java.template.Fixtures.fixture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,7 +73,7 @@ class RefasterTemplateProcessorTest {
         Compilation compilation = compileFixture("refaster/" + recipeName + ".java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
-        assertThatGeneratedSourceFileMatchesFixture(compilation,
+        assertThatGeneratedSourceFileMatchesExpected(compilation,
           "refaster/" + recipeName + "Recipe",
           "refaster/" + recipeName + "Recipe.java");
     }
@@ -82,7 +83,7 @@ class RefasterTemplateProcessorTest {
         Compilation compilation = compileFixture("UnnamedPackage.java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
-        assertThatGeneratedSourceFileMatchesFixture(compilation, "UnnamedPackageRecipe", "UnnamedPackageRecipe.java");
+        assertThatGeneratedSourceFileMatchesExpected(compilation, "UnnamedPackageRecipe", "UnnamedPackageRecipe.java");
     }
 
     @ParameterizedTest
@@ -118,7 +119,7 @@ class RefasterTemplateProcessorTest {
         Compilation compilation = compileFixture("refaster/" + recipeName + ".java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
-        assertThatGeneratedSourceFileMatchesFixture(compilation,
+        assertThatGeneratedSourceFileMatchesExpected(compilation,
           "refaster/" + recipeName + "Recipes",
           "refaster/" + recipeName + "Recipes.java");
     }
@@ -145,7 +146,7 @@ class RefasterTemplateProcessorTest {
         assertThat(compilation).hadNoteContaining("Ignoring annotation org.openrewrite.java.template.Matches on unused parameter b");
         assertThat(compilation).hadNoteContaining("Ignoring annotation org.openrewrite.java.template.NotMatches on unused parameter c");
         assertEquals(1, compilation.generatedSourceFiles().size(), "Should warn but generate recipe for discarded arguments");
-        assertThatGeneratedSourceFileMatchesFixture(compilation, "refaster/AnnotatedUnusedArgumentRecipe", "refaster/AnnotatedUnusedArgumentRecipe.java");
+        assertThatGeneratedSourceFileMatchesExpected(compilation, "refaster/AnnotatedUnusedArgumentRecipe", "refaster/AnnotatedUnusedArgumentRecipe.java");
     }
 
     @Test
@@ -189,7 +190,7 @@ class RefasterTemplateProcessorTest {
         assertThat(compilation).hadNoteCount(0);
 
         // Replace import in reference output file and compare with what's generated
-        Path path = Fixtures.ROOT.resolve("refaster/UseStringIsEmptyRecipe.java");
+        Path path = Fixtures.EXPECTED.resolve("refaster/UseStringIsEmptyRecipe.java");
         String source = new String(Files.readAllBytes(path))
           .replace("javax.annotation.Generated", "jakarta.annotation.Generated");
         JavaFileObject expectedSource = JavaFileObjects.forSourceString("refaster.UseStringIsEmptyRecipe", source);
@@ -236,12 +237,12 @@ class RefasterTemplateProcessorTest {
         return new File(url.getPath());
     }
 
-    private static void assertThatGeneratedSourceFileMatchesFixture(Compilation compilation, String qualifiedName, String fixturePath) {
-        JavaFileObject expectedSource = fixture(fixturePath);
+    private static void assertThatGeneratedSourceFileMatchesExpected(Compilation compilation, String qualifiedName, String expectedPath) {
+        JavaFileObject expectedSource = expected(expectedPath);
 
         // XXX Enable the following lines to overwrite the expected output files
 //        try (java.io.Reader in = compilation.generatedSourceFile(qualifiedName).get().openReader(true);
-//             java.io.Writer out = new java.io.FileWriter(Fixtures.ROOT.resolve(fixturePath).toFile())) {
+//             java.io.Writer out = new java.io.FileWriter(Fixtures.EXPECTED.resolve(expectedPath).toFile())) {
 //            char[] buffer = new char[1024];
 //            int len;
 //            while ((len = in.read(buffer)) >= 0) {

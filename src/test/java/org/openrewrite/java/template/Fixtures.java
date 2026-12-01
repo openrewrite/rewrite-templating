@@ -23,14 +23,23 @@ import java.net.MalformedURLException;
 import java.nio.file.Path;
 
 final class Fixtures {
-    static final Path ROOT = Path.of("src/fixtures/java");
+    static final Path INPUTS = Path.of("src/fixtures/java");
+    static final Path EXPECTED = Path.of("src/expected/java");
 
     private Fixtures() {
     }
 
     static JavaFileObject fixture(String path) {
+        return load(INPUTS.resolve(path));
+    }
+
+    static JavaFileObject expected(String path) {
+        return load(EXPECTED.resolve(path));
+    }
+
+    private static JavaFileObject load(Path path) {
         try {
-            return JavaFileObjects.forResource(ROOT.resolve(path).toUri().toURL());
+            return JavaFileObjects.forResource(path.toUri().toURL());
         } catch (MalformedURLException e) {
             throw new UncheckedIOException(e);
         }

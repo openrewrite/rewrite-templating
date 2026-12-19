@@ -52,6 +52,7 @@ class RefasterTemplateProcessorTest {
     @ParameterizedTest
     @ValueSource(strings = {
       "AssertThatIsNull",
+      "BooleanIdentity",
       "CharacterEscapeAnnotation",
       "ClasspathFromResourcesTransitive",
       "ComplexGenerics",

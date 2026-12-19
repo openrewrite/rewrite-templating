@@ -453,7 +453,34 @@ class RecipeWriter {
             }
             block.append("                }\n");
         }
-        return block.toString();
+        String guard = booleanArgumentGuard(beforeTemplate, methodSuffix);
+        if (guard == null) {
+            return block.toString();
+        }
+        return "                if (" + guard + ") {\n" +
+                indent(block.substring(0, block.length() - 1), 4) + "\n" +
+                "                }\n";
+    }
+
+    private static @Nullable String booleanArgumentGuard(TemplateDescriptor template, String methodSuffix) {
+        if (!"MethodInvocation".equals(methodSuffix) || template.method.body.stats.size() != 1) {
+            return null;
+        }
+        JCTree.JCExpression expression = getReturnExpression(template.method);
+        if (!(expression instanceof JCTree.JCMethodInvocation) || isAnyOfCall((JCTree.JCMethodInvocation) expression)) {
+            return null;
+        }
+        JCTree.JCMethodInvocation call = (JCTree.JCMethodInvocation) expression;
+        int index = 0;
+        for (JCTree.JCExpression arg : call.args) {
+            JCTree.JCExpression unwrapped = TreeInfo.skipParens(arg);
+            if (unwrapped instanceof JCTree.JCLiteral && ((JCTree.JCLiteral) unwrapped).typetag == TypeTag.BOOLEAN) {
+                return "mayMatchBooleanArgument(elem, \"" + TreeInfo.name(call.meth) + "\", " + index + ", " +
+                        ((JCTree.JCLiteral) unwrapped).getValue() + ")";
+            }
+            index++;
+        }
+        return null;
     }
 
     private static String generateReferenceComparisonGuard(TemplateDescriptor beforeTemplate, int arity, Map<Name, Integer> beforeParameters, String methodSuffix) {

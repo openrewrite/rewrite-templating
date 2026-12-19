@@ -40,6 +40,19 @@ import static org.openrewrite.java.MethodMatcher.methodPattern;
 @SuppressWarnings("unused")
 public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionContext> {
 
+    protected static boolean mayMatchBooleanArgument(J.MethodInvocation call, String name, int index, boolean value) {
+        if (!name.equals(call.getSimpleName())) {
+            return false;
+        }
+        List<Expression> args = call.getArguments();
+        if (index >= args.size()) {
+            return false;
+        }
+        Expression arg = args.get(index).unwrap();
+        // SemanticallyEqual also unwraps control parentheses. Leave those to the matcher.
+        return arg instanceof J.ControlParentheses || J.Literal.isLiteralValue(arg, value);
+    }
+
     /**
      * Check whether the after template's return type is assignable to the target type
      * expected by the surrounding context (e.g., receiver of a chained method call,

@@ -541,7 +541,6 @@ public class GenericsRecipes extends Recipe {
                             if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
                                 return super.visitMethodInvocation(elem, ctx);
                             }
-                            maybeRemoveImport("org.assertj.core.api.AbstractBooleanAssert");
                             if (after == null) {
                                 after = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
                                         .bindType("org.assertj.core.api.ObjectAssert<T>")
@@ -569,7 +568,6 @@ public class GenericsRecipes extends Recipe {
                             if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
                                 return super.visitMethodInvocation(elem, ctx);
                             }
-                            maybeRemoveImport("org.assertj.core.api.AbstractBooleanAssert");
                             if (after == null) {
                                 after = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
                                         .bindType("org.assertj.core.api.ObjectAssert<T>")

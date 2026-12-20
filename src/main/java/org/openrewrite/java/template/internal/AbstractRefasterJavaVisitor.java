@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 import org.openrewrite.Cursor;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.TreeVisitor;
+import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.UseStaticImport;
 import org.openrewrite.java.cleanup.SimplifyBooleanExpressionVisitor;
@@ -161,6 +162,8 @@ public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionC
         EnumSet<EmbeddingOption> optionsSet = options.length > 0 ? EnumSet.of(options[0], options) :
                 EnumSet.noneOf(EmbeddingOption.class);
 
+        maybeRemoveImportsNoLongerReferenced(cursor.<J>getValue(), j);
+
         TreeVisitor<?, ExecutionContext> visitor;
         if (optionsSet.contains(EmbeddingOption.REMOVE_PARENS) && !getAfterVisit().contains(visitor = new UnnecessaryParenthesesVisitor<>())) {
             doAfterVisit(visitor);
@@ -177,6 +180,48 @@ public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionC
             }
         }
         return j;
+    }
+
+    /**
+     * Schedules import removals for the types and static members that the replaced tree referred to and its
+     * replacement does not. {@link org.openrewrite.java.RemoveImport} keeps any import still used elsewhere in the file.
+     */
+    protected void maybeRemoveImportsNoLongerReferenced(J before, @Nullable J after) {
+        Set<String> removed = importableReferences(before);
+        if (after != null) {
+            removed.removeAll(importableReferences(after));
+        }
+        removed.forEach(this::maybeRemoveImport);
+    }
+
+    private static Set<String> importableReferences(J tree) {
+        return new JavaIsoVisitor<Set<String>>() {
+            @Override
+            public J.Identifier visitIdentifier(J.Identifier identifier, Set<String> references) {
+                JavaType.Variable field = identifier.getFieldType();
+                if (field == null) {
+                    addType(TypeUtils.asFullyQualified(identifier.getType()), references);
+                } else if (field.hasFlags(Flag.Static) && field.getOwner() instanceof JavaType.FullyQualified) {
+                    references.add(((JavaType.FullyQualified) field.getOwner()).getFullyQualifiedName() + "." + field.getName());
+                }
+                return identifier;
+            }
+
+            @Override
+            public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<String> references) {
+                JavaType.Method methodType = method.getMethodType();
+                if (method.getSelect() == null && methodType != null && methodType.hasFlags(Flag.Static)) {
+                    references.add(methodType.getDeclaringType().getFullyQualifiedName() + "." + methodType.getName());
+                }
+                return super.visitMethodInvocation(method, references);
+            }
+
+            private void addType(JavaType.@Nullable FullyQualified type, Set<String> references) {
+                if (type != null && !(type.getOwningClass() == null && "java.lang".equals(type.getPackageName()))) {
+                    references.add(type.getFullyQualifiedName());
+                }
+            }
+        }.reduce(tree, new LinkedHashSet<>());
     }
 
     private static Set<String> findStaticImportPatterns(J j, Set<String> found) {

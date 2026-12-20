@@ -200,7 +200,6 @@ public class ShouldAddImportsRecipes extends Recipe {
                             equals = JavaTemplate.builder("java.util.Objects.equals(#{a:any(int)}, #{b:any(int)})").build();
                         }
                         if ((matcher = equals.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.Objects");
                             if (after == null) {
                                 after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
                             }
@@ -273,8 +272,6 @@ public class ShouldAddImportsRecipes extends Recipe {
                             before = JavaTemplate.builder("java.util.Objects.hash(#{s:any(java.lang.String)})").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.Objects");
-                            maybeRemoveImport("java.util.Objects.hash");
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)}.hashCode()").build();
                             }

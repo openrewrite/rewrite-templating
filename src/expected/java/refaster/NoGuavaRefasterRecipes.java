@@ -110,7 +110,6 @@ public class NoGuavaRefasterRecipes extends Recipe {
                                     .build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
-                            maybeRemoveImport("com.google.common.base.Preconditions");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)})")
                                         .bindType("java.lang.Object").build();
@@ -182,7 +181,6 @@ public class NoGuavaRefasterRecipes extends Recipe {
                                     .build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
-                            maybeRemoveImport("com.google.common.base.Preconditions");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.String)})")
                                         .bindType("java.lang.Object").build();
@@ -254,7 +252,6 @@ public class NoGuavaRefasterRecipes extends Recipe {
                                     .build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
-                            maybeRemoveImport("com.google.common.base.Preconditions");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)}, String.valueOf(#{message:any(java.lang.Object)}))")
                                         .bindType("java.lang.Object").build();

@@ -29,7 +29,6 @@ import com.sun.tools.javac.tree.TreeScanner;
 import com.sun.tools.javac.util.Name;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.openrewrite.java.template.internal.ImportDetector;
 
 import javax.lang.model.element.NestingKind;
 import javax.tools.JavaFileObject;
@@ -59,8 +58,6 @@ class RecipeWriter {
     private boolean anySearchRecipe;
     private boolean anyMethodMatcher;
 
-    private final Map<TemplateDescriptor, Set<String>> imports = new HashMap<>();
-    private final Map<TemplateDescriptor, Set<String>> staticImports = new HashMap<>();
     private final Map<String, String> recipes = new LinkedHashMap<>();
 
     public RecipeWriter(JavacProcessingEnvironment processingEnv, JCTree.JCCompilationUnit cu) {
@@ -120,44 +117,14 @@ class RecipeWriter {
     }
 
     private void collectRecipes(JCTree.JCClassDecl classDecl, RuleDescriptor descriptor) {
-        descriptor.beforeTemplates.forEach(this::collectImports);
         if (descriptor.afterTemplate == null) {
             anySearchRecipe = true;
-        } else {
-            collectImports(descriptor.afterTemplate);
         }
-        filterImports();
 
         Map<String, TemplateDescriptor> beforeTemplates = deduplicateTemplateNames(descriptor.beforeTemplates);
         String recipeName = classDecl.sym.fullname.toString() + "Recipe";
         recipeName = recipeName.substring(recipeName.lastIndexOf('.') + 1);
         recipes.put(recipeName, buildRecipeClassSource(classDecl, descriptor, beforeTemplates));
-    }
-
-    private void collectImports(TemplateDescriptor template) {
-        for (Symbol anImport : ImportDetector.imports(template.method)) {
-            if (anImport instanceof Symbol.ClassSymbol) {
-                imports.computeIfAbsent(template, k -> new TreeSet<>())
-                        .add(anImport.getQualifiedName().toString().replace('$', '.'));
-            } else if (anImport instanceof Symbol.VarSymbol || anImport instanceof Symbol.MethodSymbol) {
-                staticImports.computeIfAbsent(template, k -> new TreeSet<>())
-                        .add(anImport.owner.getQualifiedName().toString().replace('$', '.') + '.' + anImport.flatName().toString());
-            } else {
-                throw new AssertionError(anImport.getClass());
-            }
-        }
-    }
-
-    private void filterImports() {
-        for (Set<String> imports : this.imports.values()) {
-            imports.removeIf(i -> {
-                int endIndex = i.lastIndexOf('.');
-                return endIndex < 0 || "java.lang".equals(i.substring(0, endIndex)) || i.startsWith("com.google.errorprone.refaster");
-            });
-        }
-        for (Set<String> imports : this.staticImports.values()) {
-            imports.removeIf(i -> i.startsWith("java.lang.") || i.startsWith("com.google.errorprone.refaster."));
-        }
     }
 
     private static Map<String, TemplateDescriptor> deduplicateTemplateNames(List<TemplateDescriptor> beforeTemplates) {
@@ -465,7 +432,7 @@ class RecipeWriter {
             if (descriptor.afterTemplate == null) {
                 block.append("                    return SearchResult.found(elem);\n");
             } else {
-                block.append(generateAfterApplication(beforeTemplate, descriptor.afterTemplate, i, beforeParameters));
+                block.append(generateAfterApplication(descriptor.afterTemplate, beforeParameters));
             }
             block.append("                }\n");
             String guard = "MethodInvocation".equals(methodSuffix) || "NewClass".equals(methodSuffix) ?
@@ -571,11 +538,8 @@ class RecipeWriter {
                 "                    }\n";
     }
 
-    private @NonNull CharSequence generateAfterApplication(TemplateDescriptor beforeTemplate, TemplateDescriptor afterTemplate, int arityIndex, Map<Name, Integer> beforeParameters) {
+    private @NonNull CharSequence generateAfterApplication(TemplateDescriptor afterTemplate, Map<Name, Integer> beforeParameters) {
         StringBuilder result = new StringBuilder();
-        maybeRemoveImports(imports, result, beforeTemplate, arityIndex, afterTemplate);
-        maybeRemoveStaticImports(staticImports, result, beforeTemplate, arityIndex, afterTemplate);
-
         List<String> embedOptions = new ArrayList<>();
         JCTree.JCExpression afterReturn = getReturnExpression(afterTemplate.method);
         if (afterReturn instanceof JCTree.JCParens ||
@@ -592,6 +556,7 @@ class RecipeWriter {
             embedOptions.add("STATIC_IMPORT_ALWAYS");
         }
         if (afterTemplate.method.body.stats.isEmpty()) {
+            result.append("                    maybeRemoveImportsNoLongerReferenced(elem, null);\n");
             result.append("                    return null;\n");
             return result;
         }
@@ -793,29 +758,6 @@ class RecipeWriter {
                 }
             }
         }
-    }
-
-    private static void maybeRemoveImports(Map<TemplateDescriptor, Set<String>> importsByTemplate, StringBuilder recipe, TemplateDescriptor beforeTemplate, int pos, TemplateDescriptor afterTemplate) {
-        Set<String> beforeImports = beforeTemplate.usedTypes(pos).stream().map(sym -> sym.fullname.toString()).collect(toCollection(LinkedHashSet::new));
-        beforeImports.removeAll(getImportsAsStrings(importsByTemplate, afterTemplate));
-        beforeImports.removeIf(i -> i.startsWith("java.lang.") || i.startsWith("com.google.errorprone.refaster."));
-        beforeImports.forEach(anImport -> recipe.append("                    maybeRemoveImport(\"").append(anImport).append("\");\n"));
-    }
-
-    private static void maybeRemoveStaticImports(Map<TemplateDescriptor, Set<String>> importsByTemplate, StringBuilder recipe, TemplateDescriptor beforeTemplate, int pos, TemplateDescriptor afterTemplate) {
-        Set<String> beforeImports = beforeTemplate.usedMembers(pos).stream().map(symbol -> symbol.owner.getQualifiedName() + "." + symbol.name).collect(toCollection(LinkedHashSet::new));
-        beforeImports.removeAll(getImportsAsStrings(importsByTemplate, afterTemplate));
-        beforeImports.removeIf(i -> i.startsWith("java.lang.") || i.startsWith("com.google.errorprone.refaster."));
-        beforeImports.forEach(anImport -> recipe.append("                    maybeRemoveImport(\"").append(anImport, 0, anImport.lastIndexOf('.')).append("\");\n"));
-        beforeImports.forEach(anImport -> recipe.append("                    maybeRemoveImport(\"").append(anImport).append("\");\n"));
-    }
-
-    private static Set<String> getImportsAsStrings(Map<TemplateDescriptor, Set<String>> importsByTemplate, TemplateDescriptor templateMethod) {
-        return importsByTemplate.entrySet().stream()
-                .filter(e -> templateMethod == e.getKey())
-                .map(Map.Entry::getValue)
-                .flatMap(Set::stream)
-                .collect(toSet());
     }
 
     /* Generate the minimal precondition that would allow to match each before template individually. */

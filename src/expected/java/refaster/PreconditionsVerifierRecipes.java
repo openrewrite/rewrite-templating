@@ -414,7 +414,6 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
                         if ((matcher = before0.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.Map");
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
                             }
@@ -498,7 +497,6 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
                         if ((matcher = before0.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.Map");
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
                             }
@@ -650,7 +648,6 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(java.util.List<?>)});").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.List");
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
                             }
@@ -667,7 +664,6 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
                         if ((matcher = before0.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.Map");
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
                             }

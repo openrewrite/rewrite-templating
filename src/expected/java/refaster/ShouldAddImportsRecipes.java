@@ -104,13 +104,13 @@ public class ShouldAddImportsRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (STRING_VALUE_OF.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("String.valueOf(#{s:any(java.lang.String)})")
                                     .bindType("java.lang.String").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Objects.toString(#{s:any(java.lang.String)})")
                                         .bindType("java.lang.String").build();
@@ -194,12 +194,12 @@ public class ShouldAddImportsRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (OBJECTS_EQUALS.matches(elem)) {
                         if (equals == null) {
                             equals = JavaTemplate.builder("java.util.Objects.equals(#{a:any(int)}, #{b:any(int)})").build();
                         }
-                        JavaTemplate.Matcher matcher = equals.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = equals.matcher(getCursor())).find()) {
                             maybeRemoveImport("java.util.Objects");
                             if (after == null) {
                                 after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
@@ -267,12 +267,12 @@ public class ShouldAddImportsRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (OBJECTS_HASH.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("java.util.Objects.hash(#{s:any(java.lang.String)})").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             maybeRemoveImport("java.util.Objects");
                             maybeRemoveImport("java.util.Objects.hash");
                             if (after == null) {
@@ -336,12 +336,12 @@ public class ShouldAddImportsRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (FILE_EXISTS.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{path:any(java.nio.file.Path)}.toFile().exists()").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("java.nio.file.Files.exists(#{path:any(java.nio.file.Path)})").build();
                             }
@@ -402,12 +402,12 @@ public class ShouldAddImportsRecipes extends Recipe {
                 JavaTemplate before;
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (STRING_IS_EMPTY.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             return SearchResult.found(elem);
                         }
                     }

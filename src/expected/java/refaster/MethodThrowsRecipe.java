@@ -70,12 +70,12 @@ public class MethodThrowsRecipe extends Recipe {
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                JavaTemplate.Matcher matcher;
                 if (FILES_READ_ALL_LINES.matches(elem)) {
                     if (before == null) {
                         before = JavaTemplate.builder("java.nio.file.Files.readAllLines(#{path:any(java.nio.file.Path)}, java.nio.charset.StandardCharsets.UTF_8);").build();
                     }
-                    JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                    if (matcher.find()) {
+                    if ((matcher = before.matcher(getCursor())).find()) {
                         maybeRemoveImport("java.nio.charset.StandardCharsets");
                         if (after == null) {
                             after = JavaTemplate.builder("java.nio.file.Files.readAllLines(#{path:any(java.nio.file.Path)});").build();

@@ -92,12 +92,12 @@ public class TwoVisitMethodsRecipe extends Recipe {
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                JavaTemplate.Matcher matcher;
                 if (STRING_EQUALS.matches(elem)) {
                     if (equalsEmptyString == null) {
                         equalsEmptyString = JavaTemplate.builder("#{s:any(java.lang.String)}.equals(\"\")").build();
                     }
-                    JavaTemplate.Matcher matcher = equalsEmptyString.matcher(getCursor());
-                    if (matcher.find()) {
+                    if ((matcher = equalsEmptyString.matcher(getCursor())).find()) {
                         if (after == null) {
                             after = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
                         }

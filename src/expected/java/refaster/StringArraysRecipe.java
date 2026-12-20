@@ -70,13 +70,13 @@ public class StringArraysRecipe extends Recipe {
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                JavaTemplate.Matcher matcher;
                 if (STRING_JOIN.matches(elem)) {
                     if (before == null) {
                         before = JavaTemplate.builder("String.join(\", \", #{strings:any(java.lang.String[])})")
                                 .bindType("java.lang.String").build();
                     }
-                    JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                    if (matcher.find()) {
+                    if ((matcher = before.matcher(getCursor())).find()) {
                         if (after == null) {
                             after = JavaTemplate.builder("String.join(\":\", #{strings:any(java.lang.String[])})")
                                     .bindType("java.lang.String").build();

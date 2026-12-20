@@ -71,12 +71,12 @@ public class MatchOrderRecipe extends Recipe {
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                JavaTemplate.Matcher matcher;
                 if (STRING_EQUALS.matches(elem)) {
                     if (before1 == null) {
                         before1 = JavaTemplate.builder("#{str:any(java.lang.String)}.equals(#{literal:any(java.lang.String)})").build();
                     }
-                    JavaTemplate.Matcher matcher = before1.matcher(getCursor());
-                    if (matcher.find()) {
+                    if ((matcher = before1.matcher(getCursor())).find()) {
                         if (!new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(1))) {
                             return super.visitMethodInvocation(elem, ctx);
                         }
@@ -98,8 +98,7 @@ public class MatchOrderRecipe extends Recipe {
                     if (before2 == null) {
                         before2 = JavaTemplate.builder("#{str:any(java.lang.String)}.equals(#{literal:any(java.lang.String)})").build();
                     }
-                    JavaTemplate.Matcher matcher = before2.matcher(getCursor());
-                    if (matcher.find()) {
+                    if ((matcher = before2.matcher(getCursor())).find()) {
                         if (new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
                             return super.visitMethodInvocation(elem, ctx);
                         }

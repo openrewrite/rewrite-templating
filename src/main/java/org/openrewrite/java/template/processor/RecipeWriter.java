@@ -374,14 +374,11 @@ class RecipeWriter {
             visitMethod.append("                }\n");
         }
 
-        boolean sharedMatcher = anyUnguardedVariant(beforeTemplates.values(), methodSuffix, methodMatchers);
-        if (sharedMatcher) {
-            visitMethod.append("                JavaTemplate.Matcher matcher;\n");
-        }
+        visitMethod.append("                JavaTemplate.Matcher matcher;\n");
         visitMethod.append(generateTypeAssignabilityGuard(beforeTemplates, descriptor, methodSuffix));
 
         for (Map.Entry<String, TemplateDescriptor> entry : beforeTemplates.entrySet()) {
-            visitMethod.append(generateTemplateMatchBlock(entry.getKey(), entry.getValue(), descriptor, methodSuffix, methodMatchers, sharedMatcher));
+            visitMethod.append(generateTemplateMatchBlock(entry.getKey(), entry.getValue(), descriptor, methodSuffix, methodMatchers));
         }
         visitMethod.append("                return super.visit").append(methodSuffix).append("(elem, ctx);\n");
         visitMethod.append("            }\n");
@@ -424,25 +421,19 @@ class RecipeWriter {
                 "                }\n";
     }
 
-    private String generateTemplateMatchBlock(String templateName, TemplateDescriptor beforeTemplate, RuleDescriptor descriptor, String methodSuffix, MethodMatcherConstants methodMatchers, boolean sharedMatcher) {
+    private String generateTemplateMatchBlock(String templateName, TemplateDescriptor beforeTemplate, RuleDescriptor descriptor, String methodSuffix, MethodMatcherConstants methodMatchers) {
         StringBuilder block = new StringBuilder();
         int arity = beforeTemplate.getArity();
         for (int i = 0; i < arity; i++) {
             int variantStart = block.length();
-            String guard = variantGuard(beforeTemplate, i, methodSuffix, methodMatchers);
             String variableName = templateName + (arity > 1 ? "$" + i : "");
             block
                     .append("                if (").append(variableName).append(" == null) {\n")
                     .append("                    ").append(variableName).append(" = ")
                     .append(indentNewLine(beforeTemplate.toJavaTemplateBuilder(i), 20))
                     .append(".build();\n")
-                    .append("                }\n");
-            if (sharedMatcher) {
-                block.append("                if ((matcher = ").append(variableName).append(".matcher(getCursor())).find()) {\n");
-            } else {
-                block.append("                JavaTemplate.Matcher matcher = ").append(variableName).append(".matcher(getCursor());\n")
-                        .append("                if (matcher.find()) {\n");
-            }
+                    .append("                }\n")
+                    .append("                if ((matcher = ").append(variableName).append(".matcher(getCursor())).find()) {\n");
 
             Map<Name, Integer> beforeParameters = RefasterTemplateProcessor.findParameterOrder(beforeTemplate.method, i);
             for (JCTree.JCVariableDecl param : beforeTemplate.method.getParameters()) {
@@ -472,6 +463,7 @@ class RecipeWriter {
                 block.append(generateAfterApplication(beforeTemplate, descriptor.afterTemplate, i, beforeParameters));
             }
             block.append("                }\n");
+            String guard = "MethodInvocation".equals(methodSuffix) ? methodInvocationGuard(beforeTemplate, i, methodMatchers) : null;
             if (guard != null) {
                 String variant = block.substring(variantStart, block.length() - 1);
                 block.setLength(variantStart);
@@ -481,21 +473,6 @@ class RecipeWriter {
             }
         }
         return block.toString();
-    }
-
-    private static boolean anyUnguardedVariant(Collection<TemplateDescriptor> templates, String methodSuffix, MethodMatcherConstants methodMatchers) {
-        for (TemplateDescriptor template : templates) {
-            for (int i = 0; i < template.getArity(); i++) {
-                if (variantGuard(template, i, methodSuffix, methodMatchers) == null) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static @Nullable String variantGuard(TemplateDescriptor template, int variant, String methodSuffix, MethodMatcherConstants methodMatchers) {
-        return "MethodInvocation".equals(methodSuffix) ? methodInvocationGuard(template, variant, methodMatchers) : null;
     }
 
     // The template matcher applies the template to every candidate, so reject what it would reject before calling it

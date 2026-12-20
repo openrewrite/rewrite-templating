@@ -101,14 +101,14 @@ public class RefasterVarargsRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (STREAM_TO_LIST.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("java.util.stream.Stream.of(#{value:anyArray(T)}).toList()")
                                     .bindType("java.util.List<T>")
                                     .genericTypes("T").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             maybeRemoveImport("java.util.stream.Stream");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Arrays.asList(#{value:anyArray(T)})")
@@ -177,14 +177,14 @@ public class RefasterVarargsRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (OPTIONAL_OR_ELSE_THROW.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("java.util.stream.Stream.of(#{value:anyArray(T)}).min(#{cmp:any(java.util.Comparator<S>)}).orElseThrow()")
                                     .bindType("T")
                                     .genericTypes("S", "T extends S").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             maybeRemoveImport("java.util.stream.Stream");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Collections.min(java.util.Arrays.asList(#{value:anyArray(T)}), #{cmp:any(java.util.Comparator<S>)})")

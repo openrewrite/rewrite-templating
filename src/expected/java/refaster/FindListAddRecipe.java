@@ -69,12 +69,12 @@ public class FindListAddRecipe extends Recipe {
             JavaTemplate before;
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                JavaTemplate.Matcher matcher;
                 if (LIST_ADD.matches(elem)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.add(#{o:any(java.lang.String)})").build();
                     }
-                    JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                    if (matcher.find()) {
+                    if ((matcher = before.matcher(getCursor())).find()) {
                         return SearchResult.found(elem);
                     }
                 }

@@ -106,12 +106,12 @@ public class PreconditionsVerifierRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (PRINT_STREAM_PRINTLN.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(double)});").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
                             }
@@ -127,8 +127,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.lang.String)});").build();
                         }
-                        JavaTemplate.Matcher matcher = before0.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before0.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
                             }
@@ -191,6 +190,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (!isAssignableToTargetType("java.lang.Object")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
@@ -201,8 +201,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
                                         .bindType("java.lang.Object")
@@ -222,8 +221,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             before0 = JavaTemplate.builder("String.valueOf(#{value:any(int)})")
                                     .bindType("java.lang.String").build();
                         }
-                        JavaTemplate.Matcher matcher = before0.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before0.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
                                         .bindType("java.lang.Object")
@@ -295,6 +293,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (!isAssignableToTargetType("java.lang.Object")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
@@ -305,8 +304,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
                                         .bindType("java.lang.Object")
@@ -328,8 +326,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        JavaTemplate.Matcher matcher = before0.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before0.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
                                         .bindType("java.lang.Object")
@@ -395,12 +392,12 @@ public class PreconditionsVerifierRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (PRINT_STREAM_PRINTLN.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(int)});").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
                             }
@@ -416,8 +413,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
-                        JavaTemplate.Matcher matcher = before0.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before0.matcher(getCursor())).find()) {
                             maybeRemoveImport("java.util.Map");
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
@@ -480,12 +476,12 @@ public class PreconditionsVerifierRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (PRINT_STREAM_PRINTLN.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(java.lang.String)});").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
                             }
@@ -501,8 +497,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
-                        JavaTemplate.Matcher matcher = before0.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before0.matcher(getCursor())).find()) {
                             maybeRemoveImport("java.util.Map");
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
@@ -565,12 +560,12 @@ public class PreconditionsVerifierRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (PRINT_STREAM_PRINTLN.matches(elem)) {
                         if (mapWithGeneric == null) {
                             mapWithGeneric = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
-                        JavaTemplate.Matcher matcher = mapWithGeneric.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = mapWithGeneric.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.util.Map)});").build();
                             }
@@ -586,8 +581,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                         if (mapWithGenericTwo == null) {
                             mapWithGenericTwo = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
-                        JavaTemplate.Matcher matcher = mapWithGenericTwo.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = mapWithGenericTwo.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.util.Map)});").build();
                             }
@@ -650,12 +644,12 @@ public class PreconditionsVerifierRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (PRINT_STREAM_PRINTLN.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(java.util.List<?>)});").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             maybeRemoveImport("java.util.List");
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
@@ -672,8 +666,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
-                        JavaTemplate.Matcher matcher = before0.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before0.matcher(getCursor())).find()) {
                             maybeRemoveImport("java.util.Map");
                             if (after == null) {
                                 after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();

@@ -101,6 +101,7 @@ public class EscapesRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (STRING_FORMAT.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("String.format(\"\\\"%s\\\"\", com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)}))")
@@ -108,8 +109,7 @@ public class EscapesRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("com.google.common.base.Strings.lenientFormat(#{value:any(java.lang.String)})")
                                         .bindType("java.lang.String")
@@ -175,13 +175,13 @@ public class EscapesRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
                     if (STRING_SPLIT.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.split(\"[^\\\\S]+\")")
                                     .bindType("java.lang.String[]").build();
                         }
-                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                        if (matcher.find()) {
+                        if ((matcher = before.matcher(getCursor())).find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)}.split(\"\\\\s+\")")
                                         .bindType("java.lang.String[]").build();

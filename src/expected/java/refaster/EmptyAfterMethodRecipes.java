@@ -99,12 +99,14 @@ public class EmptyAfterMethodRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String)}.length() == 0").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImportsNoLongerReferenced(elem, null);
-                        return null;
+                    if (elem.getOperator() == J.Binary.Type.Equal && isCall(elem.getLeft(), STRING_LENGTH, 0)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String)}.length() == 0").build();
+                        }
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImportsNoLongerReferenced(elem, null);
+                            return null;
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }

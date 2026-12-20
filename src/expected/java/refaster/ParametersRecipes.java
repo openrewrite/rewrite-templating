@@ -100,19 +100,21 @@ public class ParametersRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String)} == #{s}").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{s:any(java.lang.String)}.equals(#{s})").build();
+                    if (elem.getOperator() == J.Binary.Type.Equal) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String)} == #{s}").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{s:any(java.lang.String)}.equals(#{s})").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }
@@ -161,19 +163,21 @@ public class ParametersRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String[])} == #{s}").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{s:any(java.lang.String[])}.equals(#{s})").build();
+                    if (elem.getOperator() == J.Binary.Type.Equal) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String[])} == #{s}").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{s:any(java.lang.String[])}.equals(#{s})").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }
@@ -222,19 +226,21 @@ public class ParametersRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String)} == #{s}").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{s:any(java.lang.String)}.equals(#{s})").build();
+                    if (elem.getOperator() == J.Binary.Type.Equal) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String)} == #{s}").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{s:any(java.lang.String)}.equals(#{s})").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }
@@ -284,33 +290,37 @@ public class ParametersRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before1 == null) {
-                        before1 = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
-                    }
-                    if ((matcher = before1.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
+                    if (elem.getOperator() == J.Binary.Type.Equal) {
+                        if (before1 == null) {
+                            before1 = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
-                    }
-                    if (before2 == null) {
-                        before2 = JavaTemplate.builder("#{b:any(int)} == #{a:any(int)}").build();
-                    }
-                    if ((matcher = before2.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
+                        if ((matcher = before1.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(1), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
+                    }
+                    if (elem.getOperator() == J.Binary.Type.Equal) {
+                        if (before2 == null) {
+                            before2 = JavaTemplate.builder("#{b:any(int)} == #{a:any(int)}").build();
+                        }
+                        if ((matcher = before2.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(1), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }

@@ -68,19 +68,21 @@ public class ParameterOrderRecipe extends Recipe {
             @Override
             public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (parameters == null) {
-                    parameters = JavaTemplate.builder("#{a:any(int)} + #{b:any(int)}").build();
-                }
-                if ((matcher = parameters.matcher(getCursor())).find()) {
-                    if (after == null) {
-                        after = JavaTemplate.builder("#{a:any(int)} + #{a} + #{b:any(int)}").build();
+                if (elem.getOperator() == J.Binary.Type.Addition) {
+                    if (parameters == null) {
+                        parameters = JavaTemplate.builder("#{a:any(int)} + #{b:any(int)}").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES
-                    );
+                    if ((matcher = parameters.matcher(getCursor())).find()) {
+                        if (after == null) {
+                            after = JavaTemplate.builder("#{a:any(int)} + #{a} + #{b:any(int)}").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES
+                        );
+                    }
                 }
                 return super.visitBinary(elem, ctx);
             }

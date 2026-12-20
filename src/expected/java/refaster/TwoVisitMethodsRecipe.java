@@ -73,19 +73,21 @@ public class TwoVisitMethodsRecipe extends Recipe {
             @Override
             public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (lengthIsZero == null) {
-                    lengthIsZero = JavaTemplate.builder("#{s:any(java.lang.String)}.length() == 0").build();
-                }
-                if ((matcher = lengthIsZero.matcher(getCursor())).find()) {
-                    if (after == null) {
-                        after = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
+                if (elem.getOperator() == J.Binary.Type.Equal && isCall(elem.getLeft(), STRING_LENGTH, 0)) {
+                    if (lengthIsZero == null) {
+                        lengthIsZero = JavaTemplate.builder("#{s:any(java.lang.String)}.length() == 0").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                    );
+                    if ((matcher = lengthIsZero.matcher(getCursor())).find()) {
+                        if (after == null) {
+                            after = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                        );
+                    }
                 }
                 return super.visitBinary(elem, ctx);
             }

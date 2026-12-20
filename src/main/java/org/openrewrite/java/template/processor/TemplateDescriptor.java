@@ -22,6 +22,7 @@ import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.processing.JavacProcessingEnvironment;
 import com.sun.tools.javac.tree.JCTree;
+import com.sun.tools.javac.tree.TreeInfo;
 import com.sun.tools.javac.tree.TreeScanner;
 import org.jspecify.annotations.Nullable;
 import org.openrewrite.java.template.internal.ImportDetector;
@@ -123,27 +124,27 @@ class TemplateDescriptor {
     }
 
     public Collection<String> getTypes() {
-        if (getArity() == 1) {
-            JCTree.JCExpression returnExpression = RefasterTemplateProcessor.getReturnExpression(method);
-            Class<? extends JCTree> clazz = returnExpression != null ?
-                    returnExpression.getClass() :
-                    method.getBody().getStatements().last().getClass();
-            return LST_TYPE_MAP.get(clazz);
+        Set<String> types = new LinkedHashSet<>();
+        for (int i = 0; i < getArity(); i++) {
+            types.addAll(getTypes(i));
         }
-        Set<String> types = new HashSet<>();
-        new TreeScanner() {
-            @Override
-            public void visitApply(JCTree.JCMethodInvocation jcMethodInvocation) {
-                if (isAnyOfCall(jcMethodInvocation)) {
-                    for (JCTree.JCExpression argument : jcMethodInvocation.getArguments()) {
-                        types.addAll(LST_TYPE_MAP.get(argument.getClass()));
-                    }
-                    return;
-                }
-                super.visitApply(jcMethodInvocation);
-            }
-        }.scan(method);
         return types;
+    }
+
+    public List<String> getTypes(int variant) {
+        return LST_TYPE_MAP.get(root(variant).getClass());
+    }
+
+    JCTree root(int variant) {
+        JCTree.JCExpression returnExpression = getReturnExpression(method);
+        if (returnExpression == null) {
+            return method.getBody().getStatements().last();
+        }
+        JCTree.JCExpression expression = TreeInfo.skipParens(returnExpression);
+        if (expression instanceof JCTree.JCMethodInvocation && isAnyOfCall((JCTree.JCMethodInvocation) expression)) {
+            return ((JCTree.JCMethodInvocation) expression).args.get(variant);
+        }
+        return returnExpression;
     }
 
     public String toJavaTemplateBuilder(int pos) {

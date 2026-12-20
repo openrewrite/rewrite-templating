@@ -38,6 +38,18 @@ public class RefasterAnyOf {
         }
     }
 
+    public static class LengthAtMostZero {
+        @BeforeTemplate
+        boolean before(String s) {
+            return Refaster.anyOf(s.length(), s.toString().length()) <= 0;
+        }
+
+        @AfterTemplate
+        boolean after(String s) {
+            return s.isEmpty();
+        }
+    }
+
     public static class EmptyList {
         @BeforeTemplate
         List before() {

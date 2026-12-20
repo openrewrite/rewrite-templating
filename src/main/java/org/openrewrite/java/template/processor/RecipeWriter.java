@@ -378,7 +378,7 @@ class RecipeWriter {
         visitMethod.append(generateTypeAssignabilityGuard(beforeTemplates, descriptor, methodSuffix));
 
         for (Map.Entry<String, TemplateDescriptor> entry : beforeTemplates.entrySet()) {
-            visitMethod.append(generateTemplateMatchBlock(entry.getKey(), entry.getValue(), descriptor, methodSuffix, methodMatchers));
+            visitMethod.append(generateTemplateMatchBlock(entry.getKey(), entry.getValue(), descriptor, lstType, methodMatchers));
         }
         visitMethod.append("                return super.visit").append(methodSuffix).append("(elem, ctx);\n");
         visitMethod.append("            }\n");
@@ -421,10 +421,14 @@ class RecipeWriter {
                 "                }\n";
     }
 
-    private String generateTemplateMatchBlock(String templateName, TemplateDescriptor beforeTemplate, RuleDescriptor descriptor, String methodSuffix, MethodMatcherConstants methodMatchers) {
+    private String generateTemplateMatchBlock(String templateName, TemplateDescriptor beforeTemplate, RuleDescriptor descriptor, String lstType, MethodMatcherConstants methodMatchers) {
         StringBuilder block = new StringBuilder();
+        String methodSuffix = lstType.startsWith("J.") ? lstType.substring(2) : lstType;
         int arity = beforeTemplate.getArity();
         for (int i = 0; i < arity; i++) {
+            if (!beforeTemplate.getTypes(i).contains(lstType)) {
+                continue;
+            }
             int variantStart = block.length();
             String variableName = templateName + (arity > 1 ? "$" + i : "");
             block
@@ -490,15 +494,14 @@ class RecipeWriter {
     }
 
     private static JCTree.@Nullable JCMethodInvocation rootMethodInvocation(TemplateDescriptor template, int variant) {
-        JCTree.JCExpression expression = getReturnExpression(template.method);
-        if (template.method.body.stats.size() != 1 || expression == null) {
+        if (template.method.body.stats.size() != 1) {
             return null;
         }
-        expression = TreeInfo.skipParens(expression);
-        if (expression instanceof JCTree.JCMethodInvocation && isAnyOfCall((JCTree.JCMethodInvocation) expression)) {
-            expression = TreeInfo.skipParens(((JCTree.JCMethodInvocation) expression).args.get(variant));
+        JCTree root = template.root(variant);
+        if (root instanceof JCTree.JCExpression) {
+            root = TreeInfo.skipParens((JCTree.JCExpression) root);
         }
-        return expression instanceof JCTree.JCMethodInvocation ? (JCTree.JCMethodInvocation) expression : null;
+        return root instanceof JCTree.JCMethodInvocation ? (JCTree.JCMethodInvocation) root : null;
     }
 
     private static String generateReferenceComparisonGuard(TemplateDescriptor beforeTemplate, int arity, Map<Name, Integer> beforeParameters, String methodSuffix) {

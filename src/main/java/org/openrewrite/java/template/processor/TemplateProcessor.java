@@ -107,7 +107,7 @@ public class TemplateProcessor extends TypeAwareProcessor {
                         Map<JCTree, JCTree> parameterResolution = res.resolveAll(context, cu, template.getParameters());
                         parameters = new ArrayList<>(template.getParameters().size());
                         for (VariableTree p : template.getParameters()) {
-                            parameters.add((JCTree.JCVariableDecl) parameterResolution.get((JCTree) p));
+                            parameters.add((JCTree.JCVariableDecl) parameterResolution.get(p));
                         }
                     }
 

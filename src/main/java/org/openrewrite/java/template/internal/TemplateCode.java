@@ -98,8 +98,8 @@ public class TemplateCode {
         private final boolean fullyQualified;
         private final @Nullable CharSequence source;
         private final Set<JCTree.JCVariableDecl> seenParameters = new HashSet<>();
-        private final TreeSet<String> imports = new TreeSet<>();
-        private final TreeSet<String> staticImports = new TreeSet<>();
+        private final Set<String> imports = new TreeSet<>();
+        private final Set<String> staticImports = new TreeSet<>();
 
         public TemplateCodePrinter(Writer writer, List<JCTree.JCVariableDecl> declaredParameters, int pos, boolean fullyQualified,
                                    @Nullable CharSequence source) {

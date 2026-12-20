@@ -104,6 +104,7 @@ class RefasterTemplateProcessorTest {
     @ValueSource(strings = {
       "EmptyAfterMethod",
       "Escapes",
+      "ExpressionRoots",
       "Generics",
       "Lambdas",
       "Matching",

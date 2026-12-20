@@ -449,20 +449,6 @@ public class GenericsRecipes extends Recipe {
                 JavaTemplate lambda;
                 JavaTemplate reference;
                 @Override
-                public J visitExpression(Expression elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
-                    if (reference == null) {
-                        reference = JavaTemplate.builder("T::toString")
-                                .bindType("java.util.function.Function<T, java.lang.String>")
-                                .genericTypes("T").build();
-                    }
-                    if ((matcher = reference.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
-                    }
-                    return super.visitExpression(elem, ctx);
-                }
-
-                @Override
                 public J visitLambda(J.Lambda elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
                     if (lambda == null) {
@@ -474,6 +460,20 @@ public class GenericsRecipes extends Recipe {
                         return SearchResult.found(elem);
                     }
                     return super.visitLambda(elem, ctx);
+                }
+
+                @Override
+                public J visitMemberReference(J.MemberReference elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
+                    if (reference == null) {
+                        reference = JavaTemplate.builder("T::toString")
+                                .bindType("java.util.function.Function<T, java.lang.String>")
+                                .genericTypes("T").build();
+                    }
+                    if ((matcher = reference.matcher(getCursor())).find()) {
+                        return SearchResult.found(elem);
+                    }
+                    return super.visitMemberReference(elem, ctx);
                 }
 
             };

@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -42,6 +43,8 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class FindListAddRecipe extends Recipe {
+
+    private static final MethodMatcher LIST_ADD = new MethodMatcher("java.util.List add(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -67,11 +70,13 @@ public class FindListAddRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (before == null) {
-                    before = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.add(#{o:any(java.lang.String)})").build();
-                }
-                if ((matcher = before.matcher(getCursor())).find()) {
-                    return SearchResult.found(elem);
+                if (LIST_ADD.matches(elem)) {
+                    if (before == null) {
+                        before = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.add(#{o:any(java.lang.String)})").build();
+                    }
+                    if ((matcher = before.matcher(getCursor())).find()) {
+                        return SearchResult.found(elem);
+                    }
                 }
                 return super.visitMethodInvocation(elem, ctx);
             }
@@ -80,7 +85,7 @@ public class FindListAddRecipe extends Recipe {
         return Preconditions.check(
                 Preconditions.and(
                         new UsesType<>("java.util.List", true),
-                        new UsesMethod<>("java.util.List add(..)", true),
+                        new UsesMethod<>(LIST_ADD),
                         Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                         Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                 ),

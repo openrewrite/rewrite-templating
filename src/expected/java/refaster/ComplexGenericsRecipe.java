@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -41,6 +42,9 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class ComplexGenericsRecipe extends Recipe {
+
+    private static final MethodMatcher LIST_CONTAINS_ALL = new MethodMatcher("java.util.List containsAll(..)", true);
+    private static final MethodMatcher STREAM_COLLECT = new MethodMatcher("java.util.stream.Stream collect(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -68,21 +72,23 @@ public class ComplexGenericsRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (before == null) {
-                    before = JavaTemplate.builder("#{stream:any(java.util.stream.Stream<S>)}.collect(#{collector:any(java.util.stream.Collector<S, ?, ? extends java.util.List<T>>)}).containsAll(#{list:any(java.util.List<U>)})")
-                            .genericTypes("S extends java.io.Serializable & java.lang.Comparable<? super S>", "T extends S", "U extends T").build();
-                }
-                if ((matcher = before.matcher(getCursor())).find()) {
-                    if (after == null) {
-                        after = JavaTemplate.builder("#{stream:any(java.util.stream.Stream<S>)}.collect(#{collector:any(java.util.stream.Collector<S, ?, ? extends java.lang.Iterable<T>>)}).equals(#{list:any(java.util.List<U>)})")
+                if (LIST_CONTAINS_ALL.matches(elem)) {
+                    if (before == null) {
+                        before = JavaTemplate.builder("#{stream:any(java.util.stream.Stream<S>)}.collect(#{collector:any(java.util.stream.Collector<S, ?, ? extends java.util.List<T>>)}).containsAll(#{list:any(java.util.List<U>)})")
                                 .genericTypes("S extends java.io.Serializable & java.lang.Comparable<? super S>", "T extends S", "U extends T").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1), matcher.parameter(2)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                    );
+                    if ((matcher = before.matcher(getCursor())).find()) {
+                        if (after == null) {
+                            after = JavaTemplate.builder("#{stream:any(java.util.stream.Stream<S>)}.collect(#{collector:any(java.util.stream.Collector<S, ?, ? extends java.lang.Iterable<T>>)}).equals(#{list:any(java.util.List<U>)})")
+                                    .genericTypes("S extends java.io.Serializable & java.lang.Comparable<? super S>", "T extends S", "U extends T").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1), matcher.parameter(2)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                        );
+                    }
                 }
                 return super.visitMethodInvocation(elem, ctx);
             }
@@ -93,8 +99,8 @@ public class ComplexGenericsRecipe extends Recipe {
                         new UsesType<>("java.util.List", true),
                         new UsesType<>("java.util.stream.Collector", true),
                         new UsesType<>("java.util.stream.Stream", true),
-                        new UsesMethod<>("java.util.List containsAll(..)", true),
-                        new UsesMethod<>("java.util.stream.Stream collect(..)", true),
+                        new UsesMethod<>(LIST_CONTAINS_ALL),
+                        new UsesMethod<>(STREAM_COLLECT),
                         Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                         Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                 ),

@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -42,6 +43,8 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class ClasspathFromResourcesTransitiveRecipe extends Recipe {
+
+    private static final MethodMatcher JAVA_VISITOR_GET_LANGUAGE = new MethodMatcher("org.openrewrite.java.JavaVisitor getLanguage(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -67,14 +70,16 @@ public class ClasspathFromResourcesTransitiveRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (before == null) {
-                    before = JavaTemplate.builder("#{visitor:any(org.openrewrite.java.JavaVisitor)}.getLanguage()")
-                            .bindType("java.lang.String")
-                            .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core-8", "rewrite-java-8"))
-                            .build();
-                }
-                if ((matcher = before.matcher(getCursor())).find()) {
-                    return SearchResult.found(elem);
+                if (JAVA_VISITOR_GET_LANGUAGE.matches(elem)) {
+                    if (before == null) {
+                        before = JavaTemplate.builder("#{visitor:any(org.openrewrite.java.JavaVisitor)}.getLanguage()")
+                                .bindType("java.lang.String")
+                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core-8", "rewrite-java-8"))
+                                .build();
+                    }
+                    if ((matcher = before.matcher(getCursor())).find()) {
+                        return SearchResult.found(elem);
+                    }
                 }
                 return super.visitMethodInvocation(elem, ctx);
             }
@@ -83,7 +88,7 @@ public class ClasspathFromResourcesTransitiveRecipe extends Recipe {
         return Preconditions.check(
                 Preconditions.and(
                         new UsesType<>("org.openrewrite.java.JavaVisitor", true),
-                        new UsesMethod<>("org.openrewrite.java.JavaVisitor getLanguage(..)", true),
+                        new UsesMethod<>(JAVA_VISITOR_GET_LANGUAGE),
                         Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                         Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                 ),

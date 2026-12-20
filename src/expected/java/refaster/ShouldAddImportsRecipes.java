@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -76,6 +77,8 @@ public class ShouldAddImportsRecipes extends Recipe {
     @NullMarked
     public static class StringValueOfRecipe extends Recipe {
 
+        private static final MethodMatcher STRING_VALUE_OF = new MethodMatcher("java.lang.String valueOf(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -102,21 +105,23 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("String.valueOf(#{s:any(java.lang.String)})")
-                                .bindType("java.lang.String").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.util.Objects.toString(#{s:any(java.lang.String)})")
+                    if (STRING_VALUE_OF.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("String.valueOf(#{s:any(java.lang.String)})")
                                     .bindType("java.lang.String").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.util.Objects.toString(#{s:any(java.lang.String)})")
+                                        .bindType("java.lang.String").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -124,7 +129,7 @@ public class ShouldAddImportsRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.lang.String valueOf(..)", true),
+                            new UsesMethod<>(STRING_VALUE_OF),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -139,6 +144,9 @@ public class ShouldAddImportsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class ObjectsEqualsRecipe extends Recipe {
+
+        private static final MethodMatcher INTEGER_COMPARE = new MethodMatcher("java.lang.Integer compare(..)", true);
+        private static final MethodMatcher OBJECTS_EQUALS = new MethodMatcher("java.util.Objects equals(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -187,20 +195,22 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (equals == null) {
-                        equals = JavaTemplate.builder("java.util.Objects.equals(#{a:any(int)}, #{b:any(int)})").build();
-                    }
-                    if ((matcher = equals.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.Objects");
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
+                    if (OBJECTS_EQUALS.matches(elem)) {
+                        if (equals == null) {
+                            equals = JavaTemplate.builder("java.util.Objects.equals(#{a:any(int)}, #{b:any(int)})").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
+                        if ((matcher = equals.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.Objects");
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -211,10 +221,10 @@ public class ShouldAddImportsRecipes extends Recipe {
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true)),
                             Preconditions.or(
-                                    new UsesMethod<>("java.lang.Integer compare(..)", true),
+                                    new UsesMethod<>(INTEGER_COMPARE),
                                     Preconditions.and(
                                             new UsesType<>("java.util.Objects", true),
-                                            new UsesMethod<>("java.util.Objects equals(..)", true)
+                                            new UsesMethod<>(OBJECTS_EQUALS)
                                     )
                             )
                     ),
@@ -229,6 +239,8 @@ public class ShouldAddImportsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class StaticImportObjectsHashRecipe extends Recipe {
+
+        private static final MethodMatcher OBJECTS_HASH = new MethodMatcher("java.util.Objects hash(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -256,21 +268,23 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("java.util.Objects.hash(#{s:any(java.lang.String)})").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.Objects");
-                        maybeRemoveImport("java.util.Objects.hash");
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{s:any(java.lang.String)}.hashCode()").build();
+                    if (OBJECTS_HASH.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("java.util.Objects.hash(#{s:any(java.lang.String)})").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.Objects");
+                            maybeRemoveImport("java.util.Objects.hash");
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{s:any(java.lang.String)}.hashCode()").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -278,7 +292,7 @@ public class ShouldAddImportsRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.util.Objects hash(..)", true),
+                            new UsesMethod<>(OBJECTS_HASH),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -293,6 +307,9 @@ public class ShouldAddImportsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class FileExistsRecipe extends Recipe {
+
+        private static final MethodMatcher FILE_EXISTS = new MethodMatcher("java.io.File exists(..)", true);
+        private static final MethodMatcher PATH_TO_FILE = new MethodMatcher("java.nio.file.Path toFile(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -320,19 +337,21 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{path:any(java.nio.file.Path)}.toFile().exists()").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.nio.file.Files.exists(#{path:any(java.nio.file.Path)})").build();
+                    if (FILE_EXISTS.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{path:any(java.nio.file.Path)}.toFile().exists()").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS, STATIC_IMPORT_ALWAYS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.nio.file.Files.exists(#{path:any(java.nio.file.Path)})").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS, STATIC_IMPORT_ALWAYS
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -341,8 +360,8 @@ public class ShouldAddImportsRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("java.nio.file.Path", true),
-                            new UsesMethod<>("java.io.File exists(..)", true),
-                            new UsesMethod<>("java.nio.file.Path toFile(..)", true),
+                            new UsesMethod<>(FILE_EXISTS),
+                            new UsesMethod<>(PATH_TO_FILE),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -357,6 +376,8 @@ public class ShouldAddImportsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class FindStringIsEmptyRecipe extends Recipe {
+
+        private static final MethodMatcher STRING_IS_EMPTY = new MethodMatcher("java.lang.String isEmpty(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -382,11 +403,13 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
+                    if (STRING_IS_EMPTY.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
+                        }
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -394,7 +417,7 @@ public class ShouldAddImportsRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.lang.String isEmpty(..)", true),
+                            new UsesMethod<>(STRING_IS_EMPTY),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -71,6 +72,8 @@ public class LambdasRecipes extends Recipe {
     @NullMarked
     public static class UsedLambdaRecipe extends Recipe {
 
+        private static final MethodMatcher LIST_SORT = new MethodMatcher("java.util.List sort(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -97,19 +100,21 @@ public class LambdasRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{is:any(java.util.List<java.lang.Integer>)}.sort((x,y)->x - y);").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{is:any(java.util.List<java.lang.Integer>)}.sort(java.util.Comparator.comparingInt((x)->x));").build();
+                    if (LIST_SORT.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{is:any(java.util.List<java.lang.Integer>)}.sort((x,y)->x - y);").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{is:any(java.util.List<java.lang.Integer>)}.sort(java.util.Comparator.comparingInt((x)->x));").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -118,7 +123,7 @@ public class LambdasRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("java.util.List", true),
-                            new UsesMethod<>("java.util.List sort(..)", true),
+                            new UsesMethod<>(LIST_SORT),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

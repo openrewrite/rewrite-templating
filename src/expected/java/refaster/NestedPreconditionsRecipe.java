@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -41,6 +42,9 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class NestedPreconditionsRecipe extends Recipe {
+
+    private static final MethodMatcher NEW_HASH_MAP = new MethodMatcher("java.util.HashMap <init>(..)", true);
+    private static final MethodMatcher NEW_LINKED_HASH_MAP = new MethodMatcher("java.util.LinkedHashMap <init>(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -115,11 +119,11 @@ public class NestedPreconditionsRecipe extends Recipe {
                         Preconditions.or(
                                 Preconditions.and(
                                         new UsesType<>("java.util.HashMap", true),
-                                        new UsesMethod<>("java.util.HashMap <init>(..)", true)
+                                        new UsesMethod<>(NEW_HASH_MAP)
                                 ),
                                 Preconditions.and(
                                         new UsesType<>("java.util.LinkedHashMap", true),
-                                        new UsesMethod<>("java.util.LinkedHashMap <init>(..)", true)
+                                        new UsesMethod<>(NEW_LINKED_HASH_MAP)
                                 )
                         )
                 ),

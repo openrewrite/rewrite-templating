@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -72,6 +73,9 @@ public class EscapesRecipes extends Recipe {
     @NullMarked
     public static class ConstantsFormatRecipe extends Recipe {
 
+        private static final MethodMatcher STRINGS_NULL_TO_EMPTY = new MethodMatcher("com.google.common.base.Strings nullToEmpty(..)", true);
+        private static final MethodMatcher STRING_FORMAT = new MethodMatcher("java.lang.String format(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -98,25 +102,27 @@ public class EscapesRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("String.format(\"\\\"%s\\\"\", com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)}))")
-                                .bindType("java.lang.String")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
-                                .build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("com.google.common.base.Strings.lenientFormat(#{value:any(java.lang.String)})")
+                    if (STRING_FORMAT.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("String.format(\"\\\"%s\\\"\", com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)}))")
                                     .bindType("java.lang.String")
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("com.google.common.base.Strings.lenientFormat(#{value:any(java.lang.String)})")
+                                        .bindType("java.lang.String")
+                                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
+                                        .build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -125,8 +131,8 @@ public class EscapesRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("com.google.common.base.Strings", true),
-                            new UsesMethod<>("com.google.common.base.Strings nullToEmpty(..)", true),
-                            new UsesMethod<>("java.lang.String format(..)", true),
+                            new UsesMethod<>(STRINGS_NULL_TO_EMPTY),
+                            new UsesMethod<>(STRING_FORMAT),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -141,6 +147,8 @@ public class EscapesRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class SplitRecipe extends Recipe {
+
+        private static final MethodMatcher STRING_SPLIT = new MethodMatcher("java.lang.String split(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -168,21 +176,23 @@ public class EscapesRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String)}.split(\"[^\\\\S]+\")")
-                                .bindType("java.lang.String[]").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{s:any(java.lang.String)}.split(\"\\\\s+\")")
+                    if (STRING_SPLIT.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String)}.split(\"[^\\\\S]+\")")
                                     .bindType("java.lang.String[]").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{s:any(java.lang.String)}.split(\"\\\\s+\")")
+                                        .bindType("java.lang.String[]").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -190,7 +200,7 @@ public class EscapesRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.lang.String split(..)", true),
+                            new UsesMethod<>(STRING_SPLIT),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

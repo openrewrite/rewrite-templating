@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -41,6 +42,8 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class StringIsEmptyPredicateRecipe extends Recipe {
+
+    private static final MethodMatcher STRING_IS_EMPTY = new MethodMatcher("java.lang.String isEmpty(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -91,7 +94,7 @@ public class StringIsEmptyPredicateRecipe extends Recipe {
         return Preconditions.check(
                 Preconditions.and(
                         new UsesType<>("java.util.function.Predicate", true),
-                        new UsesMethod<>("java.lang.String isEmpty(..)", true),
+                        new UsesMethod<>(STRING_IS_EMPTY),
                         Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                         Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                 ),

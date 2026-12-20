@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -77,6 +78,8 @@ public class PreconditionsVerifierRecipes extends Recipe {
     @NullMarked
     public static class NoUsesTypeWhenBeforeTemplateContainsPrimitiveOrStringRecipe extends Recipe {
 
+        private static final MethodMatcher PRINT_STREAM_PRINTLN = new MethodMatcher("java.io.PrintStream println(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -104,33 +107,37 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("System.out.println(#{actual:any(double)});").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("System.out.println(#{actual:any(double)});").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (before0 == null) {
-                        before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.lang.String)});").build();
-                    }
-                    if ((matcher = before0.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                    }
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before0 == null) {
+                            before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.lang.String)});").build();
+                        }
+                        if ((matcher = before0.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -138,7 +145,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.io.PrintStream println(..)", true),
+                            new UsesMethod<>(PRINT_STREAM_PRINTLN),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -153,6 +160,9 @@ public class PreconditionsVerifierRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class UsesTypeWhenBeforeTemplateContainsPrimitiveOrStringAndTypeInSomeBeforeBodyRecipe extends Recipe {
+
+        private static final MethodMatcher STRINGS_NULL_TO_EMPTY = new MethodMatcher("com.google.common.base.Strings nullToEmpty(..)", true);
+        private static final MethodMatcher STRING_VALUE_OF = new MethodMatcher("java.lang.String valueOf(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -184,43 +194,47 @@ public class PreconditionsVerifierRecipes extends Recipe {
                     if (!isAssignableToTargetType("java.lang.Object")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
-                    if (before == null) {
-                        before = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)})")
-                                .bindType("java.lang.String")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
-                                .build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
-                                    .bindType("java.lang.Object")
+                    if (STRINGS_NULL_TO_EMPTY.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)})")
+                                    .bindType("java.lang.String")
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (before0 == null) {
-                        before0 = JavaTemplate.builder("String.valueOf(#{value:any(int)})")
-                                .bindType("java.lang.String").build();
-                    }
-                    if ((matcher = before0.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
-                                    .bindType("java.lang.Object")
-                                    .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
-                                    .build();
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
+                                        .bindType("java.lang.Object")
+                                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
+                                        .build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                    }
+                    if (STRING_VALUE_OF.matches(elem)) {
+                        if (before0 == null) {
+                            before0 = JavaTemplate.builder("String.valueOf(#{value:any(int)})")
+                                    .bindType("java.lang.String").build();
+                        }
+                        if ((matcher = before0.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
+                                        .bindType("java.lang.Object")
+                                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
+                                        .build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -231,10 +245,10 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true)),
                             Preconditions.or(
-                                    new UsesMethod<>("java.lang.String valueOf(..)", true),
+                                    new UsesMethod<>(STRING_VALUE_OF),
                                     Preconditions.and(
                                             new UsesType<>("com.google.common.base.Strings", true),
-                                            new UsesMethod<>("com.google.common.base.Strings nullToEmpty(..)", true)
+                                            new UsesMethod<>(STRINGS_NULL_TO_EMPTY)
                                     )
                             )
                     ),
@@ -249,6 +263,9 @@ public class PreconditionsVerifierRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class UsesTypeWhenBeforeTemplateContainsPrimitiveOrStringAndTypeInAllBeforeBodyRecipe extends Recipe {
+
+        private static final MethodMatcher STRINGS_NULL_TO_EMPTY = new MethodMatcher("com.google.common.base.Strings nullToEmpty(..)", true);
+        private static final MethodMatcher STRING_VALUE_OF = new MethodMatcher("java.lang.String valueOf(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -280,45 +297,49 @@ public class PreconditionsVerifierRecipes extends Recipe {
                     if (!isAssignableToTargetType("java.lang.Object")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
-                    if (before == null) {
-                        before = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)})")
-                                .bindType("java.lang.String")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
-                                .build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
-                                    .bindType("java.lang.Object")
+                    if (STRINGS_NULL_TO_EMPTY.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)})")
+                                    .bindType("java.lang.String")
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
+                                        .bindType("java.lang.Object")
+                                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
+                                        .build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
-                    if (before0 == null) {
-                        before0 = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(int)}))")
-                                .bindType("java.lang.String")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
-                                .build();
-                    }
-                    if ((matcher = before0.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
-                                    .bindType("java.lang.Object")
+                    if (STRINGS_NULL_TO_EMPTY.matches(elem)) {
+                        if (before0 == null) {
+                            before0 = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(int)}))")
+                                    .bindType("java.lang.String")
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before0.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(java.lang.Object)}))")
+                                        .bindType("java.lang.Object")
+                                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
+                                        .build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -327,7 +348,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("com.google.common.base.Strings", true),
-                            new UsesMethod<>("com.google.common.base.Strings nullToEmpty(..)", true),
+                            new UsesMethod<>(STRINGS_NULL_TO_EMPTY),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -342,6 +363,8 @@ public class PreconditionsVerifierRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class NoUsesTypeWhenBeforeTemplateContainsPrimitiveAndAnotherTypeRecipe extends Recipe {
+
+        private static final MethodMatcher PRINT_STREAM_PRINTLN = new MethodMatcher("java.io.PrintStream println(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -370,34 +393,38 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("System.out.println(#{actual:any(int)});").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("System.out.println(#{actual:any(int)});").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (before0 == null) {
-                        before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
-                    }
-                    if ((matcher = before0.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.Map");
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                    }
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before0 == null) {
+                            before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
+                        }
+                        if ((matcher = before0.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.Map");
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -405,7 +432,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.io.PrintStream println(..)", true),
+                            new UsesMethod<>(PRINT_STREAM_PRINTLN),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -420,6 +447,8 @@ public class PreconditionsVerifierRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class NoUsesTypeWhenBeforeTemplateContainsStringAndAnotherTypeRecipe extends Recipe {
+
+        private static final MethodMatcher PRINT_STREAM_PRINTLN = new MethodMatcher("java.io.PrintStream println(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -448,34 +477,38 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("System.out.println(#{actual:any(java.lang.String)});").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("System.out.println(#{actual:any(java.lang.String)});").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (before0 == null) {
-                        before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
-                    }
-                    if ((matcher = before0.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.Map");
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                    }
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before0 == null) {
+                            before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
+                        }
+                        if ((matcher = before0.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.Map");
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -483,7 +516,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.io.PrintStream println(..)", true),
+                            new UsesMethod<>(PRINT_STREAM_PRINTLN),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -498,6 +531,8 @@ public class PreconditionsVerifierRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class UsesTypeMapWhenAllBeforeTemplatesContainsMapRecipe extends Recipe {
+
+        private static final MethodMatcher PRINT_STREAM_PRINTLN = new MethodMatcher("java.io.PrintStream println(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -526,33 +561,37 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (mapWithGeneric == null) {
-                        mapWithGeneric = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
-                    }
-                    if ((matcher = mapWithGeneric.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.util.Map)});").build();
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (mapWithGeneric == null) {
+                            mapWithGeneric = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (mapWithGenericTwo == null) {
-                        mapWithGenericTwo = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
-                    }
-                    if ((matcher = mapWithGenericTwo.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.util.Map)});").build();
+                        if ((matcher = mapWithGeneric.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.util.Map)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                    }
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (mapWithGenericTwo == null) {
+                            mapWithGenericTwo = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
+                        }
+                        if ((matcher = mapWithGenericTwo.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.util.Map)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -561,7 +600,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("java.util.Map", true),
-                            new UsesMethod<>("java.io.PrintStream println(..)", true),
+                            new UsesMethod<>(PRINT_STREAM_PRINTLN),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -576,6 +615,8 @@ public class PreconditionsVerifierRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class UsesTypeMapOrListWhenBeforeTemplateContainsMapAndListRecipe extends Recipe {
+
+        private static final MethodMatcher PRINT_STREAM_PRINTLN = new MethodMatcher("java.io.PrintStream println(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -604,35 +645,39 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("System.out.println(#{actual:any(java.util.List<?>)});").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.List");
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("System.out.println(#{actual:any(java.util.List<?>)});").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (before0 == null) {
-                        before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
-                    }
-                    if ((matcher = before0.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.Map");
-                        if (after == null) {
-                            after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.List");
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                    }
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before0 == null) {
+                            before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
+                        }
+                        if ((matcher = before0.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.Map");
+                            if (after == null) {
+                                after = JavaTemplate.builder("System.out.println(\"Changed: \" + #{actual:any(java.lang.Object)});").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -640,7 +685,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.io.PrintStream println(..)", true),
+                            new UsesMethod<>(PRINT_STREAM_PRINTLN),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true)),
                             Preconditions.or(

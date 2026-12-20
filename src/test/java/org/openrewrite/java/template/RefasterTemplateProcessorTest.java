@@ -51,6 +51,7 @@ import static org.openrewrite.java.template.Fixtures.fixture;
 class RefasterTemplateProcessorTest {
     @ParameterizedTest
     @ValueSource(strings = {
+      "AppendObject",
       "AssertThatIsNull",
       "CharacterEscapeAnnotation",
       "ClasspathFromResourcesTransitive",

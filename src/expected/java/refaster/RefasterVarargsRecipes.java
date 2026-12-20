@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -72,6 +73,9 @@ public class RefasterVarargsRecipes extends Recipe {
     @NullMarked
     public static class StreamOfToListRecipe extends Recipe {
 
+        private static final MethodMatcher STREAM_OF = new MethodMatcher("java.util.stream.Stream of(..)", true);
+        private static final MethodMatcher STREAM_TO_LIST = new MethodMatcher("java.util.stream.Stream toList(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -98,24 +102,26 @@ public class RefasterVarargsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("java.util.stream.Stream.of(#{value:anyArray(T)}).toList()")
-                                .bindType("java.util.List<T>")
-                                .genericTypes("T").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.stream.Stream");
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.util.Arrays.asList(#{value:anyArray(T)})")
+                    if (STREAM_TO_LIST.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("java.util.stream.Stream.of(#{value:anyArray(T)}).toList()")
                                     .bindType("java.util.List<T>")
                                     .genericTypes("T").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.stream.Stream");
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.util.Arrays.asList(#{value:anyArray(T)})")
+                                        .bindType("java.util.List<T>")
+                                        .genericTypes("T").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -125,8 +131,8 @@ public class RefasterVarargsRecipes extends Recipe {
                     Preconditions.and(
                             new UsesType<>("java.util.List", true),
                             new UsesType<>("java.util.stream.Stream", true),
-                            new UsesMethod<>("java.util.stream.Stream of(..)", true),
-                            new UsesMethod<>("java.util.stream.Stream toList(..)", true),
+                            new UsesMethod<>(STREAM_OF),
+                            new UsesMethod<>(STREAM_TO_LIST),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -141,6 +147,10 @@ public class RefasterVarargsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class MinOfVarargsRecipe extends Recipe {
+
+        private static final MethodMatcher OPTIONAL_OR_ELSE_THROW = new MethodMatcher("java.util.Optional orElseThrow(..)", true);
+        private static final MethodMatcher STREAM_MIN = new MethodMatcher("java.util.stream.Stream min(..)", true);
+        private static final MethodMatcher STREAM_OF = new MethodMatcher("java.util.stream.Stream of(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -168,24 +178,26 @@ public class RefasterVarargsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("java.util.stream.Stream.of(#{value:anyArray(T)}).min(#{cmp:any(java.util.Comparator<S>)}).orElseThrow()")
-                                .bindType("T")
-                                .genericTypes("S", "T extends S").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.stream.Stream");
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.util.Collections.min(java.util.Arrays.asList(#{value:anyArray(T)}), #{cmp:any(java.util.Comparator<S>)})")
+                    if (OPTIONAL_OR_ELSE_THROW.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("java.util.stream.Stream.of(#{value:anyArray(T)}).min(#{cmp:any(java.util.Comparator<S>)}).orElseThrow()")
                                     .bindType("T")
                                     .genericTypes("S", "T extends S").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.stream.Stream");
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.util.Collections.min(java.util.Arrays.asList(#{value:anyArray(T)}), #{cmp:any(java.util.Comparator<S>)})")
+                                        .bindType("T")
+                                        .genericTypes("S", "T extends S").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -195,9 +207,9 @@ public class RefasterVarargsRecipes extends Recipe {
                     Preconditions.and(
                             new UsesType<>("java.util.Comparator", true),
                             new UsesType<>("java.util.stream.Stream", true),
-                            new UsesMethod<>("java.util.Optional orElseThrow(..)", true),
-                            new UsesMethod<>("java.util.stream.Stream min(..)", true),
-                            new UsesMethod<>("java.util.stream.Stream of(..)", true),
+                            new UsesMethod<>(OPTIONAL_OR_ELSE_THROW),
+                            new UsesMethod<>(STREAM_MIN),
+                            new UsesMethod<>(STREAM_OF),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

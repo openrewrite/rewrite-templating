@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -73,6 +74,8 @@ public class NoGuavaRefasterRecipes extends Recipe {
     @NullMarked
     public static class PreconditionsCheckNotNullToObjectsRequireNonNullRecipe extends Recipe {
 
+        private static final MethodMatcher PRECONDITIONS_CHECK_NOT_NULL = new MethodMatcher("com.google.common.base.Preconditions checkNotNull(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -99,24 +102,26 @@ public class NoGuavaRefasterRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)})")
-                                .bindType("java.lang.Object")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
-                                .build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("com.google.common.base.Preconditions");
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)})")
-                                    .bindType("java.lang.Object").build();
+                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)})")
+                                    .bindType("java.lang.Object")
+                                    .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
+                                    .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImport("com.google.common.base.Preconditions");
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)})")
+                                        .bindType("java.lang.Object").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -125,7 +130,7 @@ public class NoGuavaRefasterRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("com.google.common.base.Preconditions", true),
-                            new UsesMethod<>("com.google.common.base.Preconditions checkNotNull(..)", true),
+                            new UsesMethod<>(PRECONDITIONS_CHECK_NOT_NULL),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -140,6 +145,8 @@ public class NoGuavaRefasterRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class PreconditionsCheckNotNullWithMessageToObjectsRequireNonNullRecipe extends Recipe {
+
+        private static final MethodMatcher PRECONDITIONS_CHECK_NOT_NULL = new MethodMatcher("com.google.common.base.Preconditions checkNotNull(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -167,24 +174,26 @@ public class NoGuavaRefasterRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.String)})")
-                                .bindType("java.lang.Object")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
-                                .build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("com.google.common.base.Preconditions");
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.String)})")
-                                    .bindType("java.lang.Object").build();
+                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.String)})")
+                                    .bindType("java.lang.Object")
+                                    .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
+                                    .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImport("com.google.common.base.Preconditions");
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.String)})")
+                                        .bindType("java.lang.Object").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -193,7 +202,7 @@ public class NoGuavaRefasterRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("com.google.common.base.Preconditions", true),
-                            new UsesMethod<>("com.google.common.base.Preconditions checkNotNull(..)", true),
+                            new UsesMethod<>(PRECONDITIONS_CHECK_NOT_NULL),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -208,6 +217,8 @@ public class NoGuavaRefasterRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class PreconditionsCheckNotNullWithMessageToObjectsRequireNonNullMessageTypeObjectRecipe extends Recipe {
+
+        private static final MethodMatcher PRECONDITIONS_CHECK_NOT_NULL = new MethodMatcher("com.google.common.base.Preconditions checkNotNull(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -235,24 +246,26 @@ public class NoGuavaRefasterRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.Object)})")
-                                .bindType("java.lang.Object")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
-                                .build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("com.google.common.base.Preconditions");
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)}, String.valueOf(#{message:any(java.lang.Object)}))")
-                                    .bindType("java.lang.Object").build();
+                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.Object)})")
+                                    .bindType("java.lang.Object")
+                                    .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
+                                    .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImport("com.google.common.base.Preconditions");
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)}, String.valueOf(#{message:any(java.lang.Object)}))")
+                                        .bindType("java.lang.Object").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -261,7 +274,7 @@ public class NoGuavaRefasterRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("com.google.common.base.Preconditions", true),
-                            new UsesMethod<>("com.google.common.base.Preconditions checkNotNull(..)", true),
+                            new UsesMethod<>(PRECONDITIONS_CHECK_NOT_NULL),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

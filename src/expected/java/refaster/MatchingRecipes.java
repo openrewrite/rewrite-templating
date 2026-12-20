@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -76,6 +77,9 @@ public class MatchingRecipes extends Recipe {
     @NullMarked
     public static class StringIsEmptyRecipe extends Recipe {
 
+        private static final MethodMatcher STRING_IS_EMPTY = new MethodMatcher("java.lang.String isEmpty(..)", true);
+        private static final MethodMatcher STRING_SUBSTRING = new MethodMatcher("java.lang.String substring(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -108,39 +112,43 @@ public class MatchingRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String)}.substring(#{i:any(int)}).isEmpty()").build();
+                    if (STRING_IS_EMPTY.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String)}.substring(#{i:any(int)}).isEmpty()").build();
+                        }
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
+                            if (after == null) {
+                                after = JavaTemplate.builder("(#{s:any(java.lang.String)} != null && #{s}.length() == 0)").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    REMOVE_PARENS, SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
-                            return super.visitMethodInvocation(elem, ctx);
+                    if (STRING_IS_EMPTY.matches(elem)) {
+                        if (before2 == null) {
+                            before2 = JavaTemplate.builder("#{s:any(java.lang.String)}.substring(#{i:any(int)}).isEmpty()").build();
                         }
-                        if (after == null) {
-                            after = JavaTemplate.builder("(#{s:any(java.lang.String)} != null && #{s}.length() == 0)").build();
+                        if ((matcher = before2.matcher(getCursor())).find()) {
+                            if (!new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
+                            if (after == null) {
+                                after = JavaTemplate.builder("(#{s:any(java.lang.String)} != null && #{s}.length() == 0)").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    REMOVE_PARENS, SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                REMOVE_PARENS, SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
-                    }
-                    if (before2 == null) {
-                        before2 = JavaTemplate.builder("#{s:any(java.lang.String)}.substring(#{i:any(int)}).isEmpty()").build();
-                    }
-                    if ((matcher = before2.matcher(getCursor())).find()) {
-                        if (!new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
-                            return super.visitMethodInvocation(elem, ctx);
-                        }
-                        if (after == null) {
-                            after = JavaTemplate.builder("(#{s:any(java.lang.String)} != null && #{s}.length() == 0)").build();
-                        }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                REMOVE_PARENS, SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -148,8 +156,8 @@ public class MatchingRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.lang.String isEmpty(..)", true),
-                            new UsesMethod<>("java.lang.String substring(..)", true),
+                            new UsesMethod<>(STRING_IS_EMPTY),
+                            new UsesMethod<>(STRING_SUBSTRING),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

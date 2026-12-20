@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -41,6 +42,8 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class MultilineAfterTemplateRecipe extends Recipe {
+
+    private static final MethodMatcher STRING_CONCAT = new MethodMatcher("java.lang.String concat(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -68,21 +71,23 @@ public class MultilineAfterTemplateRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (before == null) {
-                    before = JavaTemplate.builder("#{a:any(java.lang.String)}.concat(#{b:any(java.lang.String)})")
-                            .bindType("java.lang.String").build();
-                }
-                if ((matcher = before.matcher(getCursor())).find()) {
-                    if (after == null) {
-                        after = JavaTemplate.builder("new StringBuilder()\n.append(#{a:any(java.lang.String)})\n.append(#{b:any(java.lang.String)})\n.toString()")
+                if (STRING_CONCAT.matches(elem)) {
+                    if (before == null) {
+                        before = JavaTemplate.builder("#{a:any(java.lang.String)}.concat(#{b:any(java.lang.String)})")
                                 .bindType("java.lang.String").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES
-                    );
+                    if ((matcher = before.matcher(getCursor())).find()) {
+                        if (after == null) {
+                            after = JavaTemplate.builder("new StringBuilder()\n.append(#{a:any(java.lang.String)})\n.append(#{b:any(java.lang.String)})\n.toString()")
+                                    .bindType("java.lang.String").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES
+                        );
+                    }
                 }
                 return super.visitMethodInvocation(elem, ctx);
             }
@@ -90,7 +95,7 @@ public class MultilineAfterTemplateRecipe extends Recipe {
         };
         return Preconditions.check(
                 Preconditions.and(
-                        new UsesMethod<>("java.lang.String concat(..)", true),
+                        new UsesMethod<>(STRING_CONCAT),
                         Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                         Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                 ),

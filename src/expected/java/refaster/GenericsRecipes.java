@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -79,6 +80,9 @@ public class GenericsRecipes extends Recipe {
     @NullMarked
     public static class FirstElementRecipe extends Recipe {
 
+        private static final MethodMatcher ITERATOR_NEXT = new MethodMatcher("java.util.Iterator next(..)", true);
+        private static final MethodMatcher LIST_ITERATOR = new MethodMatcher("java.util.List iterator(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -105,21 +109,23 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.iterator().next()")
-                                .bindType("java.lang.String").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.get(0)")
+                    if (ITERATOR_NEXT.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.iterator().next()")
                                     .bindType("java.lang.String").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.get(0)")
+                                        .bindType("java.lang.String").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -128,8 +134,8 @@ public class GenericsRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("java.util.List", true),
-                            new UsesMethod<>("java.util.Iterator next(..)", true),
-                            new UsesMethod<>("java.util.List iterator(..)", true),
+                            new UsesMethod<>(ITERATOR_NEXT),
+                            new UsesMethod<>(LIST_ITERATOR),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -144,6 +150,12 @@ public class GenericsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class EmptyCollectionsRecipe extends Recipe {
+
+        private static final MethodMatcher COLLECTIONS_EMPTY_LIST = new MethodMatcher("java.util.Collections emptyList(..)", true);
+        private static final MethodMatcher COLLECTIONS_EMPTY_MAP = new MethodMatcher("java.util.Collections emptyMap(..)", true);
+        private static final MethodMatcher MAP_VALUES = new MethodMatcher("java.util.Map values(..)", true);
+        private static final MethodMatcher NEW_ARRAY_LIST = new MethodMatcher("java.util.ArrayList <init>(..)", true);
+        private static final MethodMatcher NEW_HASH_MAP = new MethodMatcher("java.util.HashMap <init>(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -172,21 +184,25 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (emptyList == null) {
-                        emptyList = JavaTemplate.builder("java.util.Collections.emptyList()")
-                                .bindType("java.util.List<T>")
-                                .genericTypes("K", "T").build();
+                    if (COLLECTIONS_EMPTY_LIST.matches(elem)) {
+                        if (emptyList == null) {
+                            emptyList = JavaTemplate.builder("java.util.Collections.emptyList()")
+                                    .bindType("java.util.List<T>")
+                                    .genericTypes("K", "T").build();
+                        }
+                        if ((matcher = emptyList.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
-                    if ((matcher = emptyList.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
-                    }
-                    if (emptyMap == null) {
-                        emptyMap = JavaTemplate.builder("java.util.Collections.<K, T>emptyMap().values()")
-                                .bindType("java.util.Collection<T>")
-                                .genericTypes("K", "T").build();
-                    }
-                    if ((matcher = emptyMap.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
+                    if (MAP_VALUES.matches(elem)) {
+                        if (emptyMap == null) {
+                            emptyMap = JavaTemplate.builder("java.util.Collections.<K, T>emptyMap().values()")
+                                    .bindType("java.util.Collection<T>")
+                                    .genericTypes("K", "T").build();
+                        }
+                        if ((matcher = emptyMap.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -222,23 +238,23 @@ public class GenericsRecipes extends Recipe {
                                     Preconditions.and(
                                             new UsesType<>("java.util.ArrayList", true),
                                             new UsesType<>("java.util.List", true),
-                                            new UsesMethod<>("java.util.ArrayList <init>(..)", true)
+                                            new UsesMethod<>(NEW_ARRAY_LIST)
                                     ),
                                     Preconditions.and(
                                             new UsesType<>("java.util.Collection", true),
                                             new UsesType<>("java.util.Collections", true),
-                                            new UsesMethod<>("java.util.Collections emptyMap(..)", true),
-                                            new UsesMethod<>("java.util.Map values(..)", true)
+                                            new UsesMethod<>(COLLECTIONS_EMPTY_MAP),
+                                            new UsesMethod<>(MAP_VALUES)
                                     ),
                                     Preconditions.and(
                                             new UsesType<>("java.util.Collections", true),
                                             new UsesType<>("java.util.List", true),
-                                            new UsesMethod<>("java.util.Collections emptyList(..)", true)
+                                            new UsesMethod<>(COLLECTIONS_EMPTY_LIST)
                                     ),
                                     Preconditions.and(
                                             new UsesType<>("java.util.HashMap", true),
                                             new UsesType<>("java.util.Map", true),
-                                            new UsesMethod<>("java.util.HashMap <init>(..)", true)
+                                            new UsesMethod<>(NEW_HASH_MAP)
                                     )
                             )
                     ),
@@ -253,6 +269,8 @@ public class GenericsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class WilcardsRecipe extends Recipe {
+
+        private static final MethodMatcher COMPARATOR_THEN_COMPARING_INT = new MethodMatcher("java.util.Comparator thenComparingInt(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -281,37 +299,45 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (wilcard1 == null) {
-                        wilcard1 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<?>)}.thenComparingInt(null)")
-                                .bindType("java.util.Comparator<?>")
-                                .genericTypes("T").build();
+                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
+                        if (wilcard1 == null) {
+                            wilcard1 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<?>)}.thenComparingInt(null)")
+                                    .bindType("java.util.Comparator<?>")
+                                    .genericTypes("T").build();
+                        }
+                        if ((matcher = wilcard1.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
-                    if ((matcher = wilcard1.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
+                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
+                        if (wilcard2 == null) {
+                            wilcard2 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<? extends java.lang.Number>)}.thenComparingInt(null)")
+                                    .bindType("java.util.Comparator<? extends java.lang.Number>")
+                                    .genericTypes("T").build();
+                        }
+                        if ((matcher = wilcard2.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
-                    if (wilcard2 == null) {
-                        wilcard2 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<? extends java.lang.Number>)}.thenComparingInt(null)")
-                                .bindType("java.util.Comparator<? extends java.lang.Number>")
-                                .genericTypes("T").build();
+                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
+                        if (wilcard3 == null) {
+                            wilcard3 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<T>)}.thenComparingInt(null)")
+                                    .bindType("java.util.Comparator<T>")
+                                    .genericTypes("T").build();
+                        }
+                        if ((matcher = wilcard3.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
-                    if ((matcher = wilcard2.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
-                    }
-                    if (wilcard3 == null) {
-                        wilcard3 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<T>)}.thenComparingInt(null)")
-                                .bindType("java.util.Comparator<T>")
-                                .genericTypes("T").build();
-                    }
-                    if ((matcher = wilcard3.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
-                    }
-                    if (wilcard4 == null) {
-                        wilcard4 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<? extends T>)}.thenComparingInt(null)")
-                                .bindType("java.util.Comparator<? extends T>")
-                                .genericTypes("T").build();
-                    }
-                    if ((matcher = wilcard4.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
+                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
+                        if (wilcard4 == null) {
+                            wilcard4 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<? extends T>)}.thenComparingInt(null)")
+                                    .bindType("java.util.Comparator<? extends T>")
+                                    .genericTypes("T").build();
+                        }
+                        if ((matcher = wilcard4.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -320,7 +346,7 @@ public class GenericsRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("java.util.Comparator", true),
-                            new UsesMethod<>("java.util.Comparator thenComparingInt(..)", true),
+                            new UsesMethod<>(COMPARATOR_THEN_COMPARING_INT),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -335,6 +361,8 @@ public class GenericsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class AnnotatedRecipe extends Recipe {
+
+        private static final MethodMatcher LIST_EQUALS = new MethodMatcher("java.util.List equals(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -360,13 +388,14 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{a:any(java.util.List<? extends java.lang.Void>)}.equals(#{b:any(java.util.List<? extends T>)})")
-                                .genericTypes("T extends java.lang.Number")
-                                .build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
+                    if (LIST_EQUALS.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{a:any(java.util.List<? extends java.lang.Void>)}.equals(#{b:any(java.util.List<? extends T>)})")
+                                    .genericTypes("T extends java.lang.Number").build();
+                        }
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -375,7 +404,7 @@ public class GenericsRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("java.util.List", true),
-                            new UsesMethod<>("java.util.List equals(..)", true),
+                            new UsesMethod<>(LIST_EQUALS),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -390,6 +419,8 @@ public class GenericsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class LambdaReferencesRecipe extends Recipe {
+
+        private static final MethodMatcher OBJECT_TO_STRING = new MethodMatcher("java.lang.Object toString(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -460,6 +491,10 @@ public class GenericsRecipes extends Recipe {
     @NullMarked
     public static class SameTypeVariableRecipe extends Recipe {
 
+        private static final MethodMatcher ABSTRACT_BOOLEAN_ASSERT_IS_FALSE = new MethodMatcher("org.assertj.core.api.AbstractBooleanAssert isFalse(..)", true);
+        private static final MethodMatcher ABSTRACT_BOOLEAN_ASSERT_IS_TRUE = new MethodMatcher("org.assertj.core.api.AbstractBooleanAssert isTrue(..)", true);
+        private static final MethodMatcher ASSERTIONS_ASSERT_THAT = new MethodMatcher("org.assertj.core.api.Assertions assertThat(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -490,57 +525,61 @@ public class GenericsRecipes extends Recipe {
                     if (!isAssignableToTargetType("org.assertj.core.api.ObjectAssert")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
-                    if (before$0 == null) {
-                        before$0 = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} == #{expected:any(T)}).isTrue()")
-                                .bindType("org.assertj.core.api.AbstractBooleanAssert<?>")
-                                .genericTypes("T")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "assertj-core-3"))
-                                .build();
-                    }
-                    if ((matcher = before$0.matcher(getCursor())).find()) {
-                        if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
-                            return super.visitMethodInvocation(elem, ctx);
-                        }
-                        maybeRemoveImport("org.assertj.core.api.AbstractBooleanAssert");
-                        if (after == null) {
-                            after = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
-                                    .bindType("org.assertj.core.api.ObjectAssert<T>")
+                    if (ABSTRACT_BOOLEAN_ASSERT_IS_TRUE.matches(elem)) {
+                        if (before$0 == null) {
+                            before$0 = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} == #{expected:any(T)}).isTrue()")
+                                    .bindType("org.assertj.core.api.AbstractBooleanAssert<?>")
                                     .genericTypes("T")
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "assertj-core-3"))
                                     .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (before$1 == null) {
-                        before$1 = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} != #{expected:any(T)}).isFalse()")
-                                .bindType("org.assertj.core.api.AbstractBooleanAssert<?>")
-                                .genericTypes("T")
-                                .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "assertj-core-3"))
-                                .build();
-                    }
-                    if ((matcher = before$1.matcher(getCursor())).find()) {
-                        if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
-                            return super.visitMethodInvocation(elem, ctx);
+                        if ((matcher = before$0.matcher(getCursor())).find()) {
+                            if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
+                            maybeRemoveImport("org.assertj.core.api.AbstractBooleanAssert");
+                            if (after == null) {
+                                after = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
+                                        .bindType("org.assertj.core.api.ObjectAssert<T>")
+                                        .genericTypes("T")
+                                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "assertj-core-3"))
+                                        .build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        maybeRemoveImport("org.assertj.core.api.AbstractBooleanAssert");
-                        if (after == null) {
-                            after = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
-                                    .bindType("org.assertj.core.api.ObjectAssert<T>")
+                    }
+                    if (ABSTRACT_BOOLEAN_ASSERT_IS_FALSE.matches(elem)) {
+                        if (before$1 == null) {
+                            before$1 = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} != #{expected:any(T)}).isFalse()")
+                                    .bindType("org.assertj.core.api.AbstractBooleanAssert<?>")
                                     .genericTypes("T")
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "assertj-core-3"))
                                     .build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before$1.matcher(getCursor())).find()) {
+                            if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
+                            maybeRemoveImport("org.assertj.core.api.AbstractBooleanAssert");
+                            if (after == null) {
+                                after = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
+                                        .bindType("org.assertj.core.api.ObjectAssert<T>")
+                                        .genericTypes("T")
+                                        .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "assertj-core-3"))
+                                        .build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -549,12 +588,12 @@ public class GenericsRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("org.assertj.core.api.AbstractBooleanAssert", true),
-                            new UsesMethod<>("org.assertj.core.api.Assertions assertThat(..)", true),
+                            new UsesMethod<>(ASSERTIONS_ASSERT_THAT),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true)),
                             Preconditions.or(
-                                    new UsesMethod<>("org.assertj.core.api.AbstractBooleanAssert isFalse(..)", true),
-                                    new UsesMethod<>("org.assertj.core.api.AbstractBooleanAssert isTrue(..)", true)
+                                    new UsesMethod<>(ABSTRACT_BOOLEAN_ASSERT_IS_FALSE),
+                                    new UsesMethod<>(ABSTRACT_BOOLEAN_ASSERT_IS_TRUE)
                             )
                     ),
                     javaVisitor
@@ -568,6 +607,8 @@ public class GenericsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class EqualsTypeVariableRecipe extends Recipe {
+
+        private static final MethodMatcher OBJECTS_EQUALS = new MethodMatcher("java.util.Objects equals(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -593,13 +634,14 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("java.util.Objects.equals(#{actual:any(T)}, #{expected:any(T)})")
-                                .genericTypes("T")
-                                .build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
+                    if (OBJECTS_EQUALS.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("java.util.Objects.equals(#{actual:any(T)}, #{expected:any(T)})")
+                                    .genericTypes("T").build();
+                        }
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -608,7 +650,7 @@ public class GenericsRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesType<>("java.util.Objects", true),
-                            new UsesMethod<>("java.util.Objects equals(..)", true),
+                            new UsesMethod<>(OBJECTS_EQUALS),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -623,6 +665,8 @@ public class GenericsRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class ChainedReferenceComparisonRecipe extends Recipe {
+
+        private static final MethodMatcher OBJECT_EQUALS = new MethodMatcher("java.lang.Object equals(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -650,8 +694,7 @@ public class GenericsRecipes extends Recipe {
                     JavaTemplate.Matcher matcher;
                     if (before == null) {
                         before = JavaTemplate.builder("#{a:any(T)} == #{b:any(T)} && #{b} != #{c:any(T)} && #{d:any(T)}.equals(#{a})")
-                                .genericTypes("T")
-                                .build();
+                                .genericTypes("T").build();
                     }
                     if ((matcher = before.matcher(getCursor())).find()) {
                         if (anyPrimitive(matcher.parameter(0), matcher.parameter(1), matcher.parameter(2))) {
@@ -665,7 +708,7 @@ public class GenericsRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.lang.Object equals(..)", true),
+                            new UsesMethod<>(OBJECT_EQUALS),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

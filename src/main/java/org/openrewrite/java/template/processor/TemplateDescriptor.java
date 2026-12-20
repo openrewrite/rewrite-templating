@@ -67,6 +67,24 @@ class TemplateDescriptor {
             if (JCTree.JCLambda.class.isAssignableFrom(type)) {
                 return singletonList("J.Lambda");
             }
+            if (JCTree.JCMemberReference.class.isAssignableFrom(type)) {
+                return singletonList("J.MemberReference");
+            }
+            if (JCTree.JCArrayAccess.class.isAssignableFrom(type)) {
+                return singletonList("J.ArrayAccess");
+            }
+            if (JCTree.JCTypeCast.class.isAssignableFrom(type)) {
+                return singletonList("J.TypeCast");
+            }
+            if (JCTree.JCInstanceOf.class.isAssignableFrom(type)) {
+                return singletonList("J.InstanceOf");
+            }
+            if (JCTree.JCNewArray.class.isAssignableFrom(type)) {
+                return singletonList("J.NewArray");
+            }
+            if (JCTree.JCLiteral.class.isAssignableFrom(type)) {
+                return singletonList("J.Literal");
+            }
             if (JCTree.JCExpression.class.isAssignableFrom(type)) {
                 // catch all for expressions
                 return singletonList("Expression");

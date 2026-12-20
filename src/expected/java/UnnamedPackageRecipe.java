@@ -64,7 +64,7 @@ public class UnnamedPackageRecipe extends Recipe {
             JavaTemplate after;
 
             @Override
-            public J visitExpression(Expression elem, ExecutionContext ctx) {
+            public J visitLiteral(J.Literal elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
                 if (before == null) {
                     before = JavaTemplate.builder("\"This class is located in the default package\"")
@@ -82,7 +82,7 @@ public class UnnamedPackageRecipe extends Recipe {
                             SHORTEN_NAMES
                     );
                 }
-                return super.visitExpression(elem, ctx);
+                return super.visitLiteral(elem, ctx);
             }
 
         };

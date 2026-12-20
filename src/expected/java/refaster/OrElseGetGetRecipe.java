@@ -71,14 +71,14 @@ public class OrElseGetGetRecipe extends Recipe {
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                JavaTemplate.Matcher matcher;
                 if (OPTIONAL_OR_ELSE_GET.matches(elem)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{o1:any(java.util.Optional<T>)}.orElseGet(()->#{o2:any(java.util.Optional<T>)}.get())")
                                 .bindType("T")
                                 .genericTypes("T").build();
                     }
-                    if ((matcher = before.matcher(getCursor())).find()) {
+                    JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                    if (matcher.find()) {
                         if (after == null) {
                             after = JavaTemplate.builder("#{o1:any(java.util.Optional<T>)}.orElseGet(#{o2:any(java.util.Optional<T>)}::get)")
                                     .bindType("T")

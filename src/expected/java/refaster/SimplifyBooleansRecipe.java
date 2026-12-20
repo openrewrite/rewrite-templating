@@ -70,13 +70,13 @@ public class SimplifyBooleansRecipe extends Recipe {
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                JavaTemplate.Matcher matcher;
                 if (STRING_REPLACE_ALL.matches(elem)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{s:any(java.lang.String)}.replaceAll(#{s1:any(java.lang.String)}, #{s2:any(java.lang.String)})")
                                 .bindType("java.lang.String").build();
                     }
-                    if ((matcher = before.matcher(getCursor())).find()) {
+                    JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                    if (matcher.find()) {
                         if (after == null) {
                             after = JavaTemplate.builder("#{s:any(java.lang.String)} != null ? #{s}.replaceAll(#{s1:any(java.lang.String)}, #{s2:any(java.lang.String)}) : #{s}")
                                     .bindType("java.lang.String").build();

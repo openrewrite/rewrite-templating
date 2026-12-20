@@ -69,7 +69,6 @@ public class ClasspathFromResourcesTransitiveRecipe extends Recipe {
             JavaTemplate before;
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                JavaTemplate.Matcher matcher;
                 if (JAVA_VISITOR_GET_LANGUAGE.matches(elem)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{visitor:any(org.openrewrite.java.JavaVisitor)}.getLanguage()")
@@ -77,7 +76,8 @@ public class ClasspathFromResourcesTransitiveRecipe extends Recipe {
                                 .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "rewrite-core-8", "rewrite-java-8"))
                                 .build();
                     }
-                    if ((matcher = before.matcher(getCursor())).find()) {
+                    JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                    if (matcher.find()) {
                         return SearchResult.found(elem);
                     }
                 }

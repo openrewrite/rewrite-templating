@@ -321,13 +321,13 @@ public class RefasterAnyOfRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (STRING_VALUE_OF.matches(elem)) {
                         if (before$0 == null) {
                             before$0 = JavaTemplate.builder("String.valueOf(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
                                     .bindType("java.lang.String").build();
                         }
-                        if ((matcher = before$0.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before$0.matcher(getCursor());
+                        if (matcher.find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("new String(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
                                         .bindType("java.lang.String").build();
@@ -345,7 +345,8 @@ public class RefasterAnyOfRecipes extends Recipe {
                             before$1 = JavaTemplate.builder("String.copyValueOf(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
                                     .bindType("java.lang.String").build();
                         }
-                        if ((matcher = before$1.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before$1.matcher(getCursor());
+                        if (matcher.find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("new String(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
                                         .bindType("java.lang.String").build();
@@ -414,13 +415,13 @@ public class RefasterAnyOfRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (DURATION_BETWEEN.matches(elem)) {
                         if (before$0 == null) {
                             before$0 = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}.toInstant(), #{b:any(java.time.OffsetDateTime)}.toInstant())")
                                     .bindType("java.time.Duration").build();
                         }
-                        if ((matcher = before$0.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before$0.matcher(getCursor());
+                        if (matcher.find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}, #{b:any(java.time.OffsetDateTime)})")
                                         .bindType("java.time.Duration").build();
@@ -438,7 +439,8 @@ public class RefasterAnyOfRecipes extends Recipe {
                             before$1 = JavaTemplate.builder("java.time.Duration.ofSeconds(#{b:any(java.time.OffsetDateTime)}.toEpochSecond() - #{a:any(java.time.OffsetDateTime)}.toEpochSecond())")
                                     .bindType("java.time.Duration").build();
                         }
-                        if ((matcher = before$1.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before$1.matcher(getCursor());
+                        if (matcher.find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}, #{b:any(java.time.OffsetDateTime)})")
                                         .bindType("java.time.Duration").build();

@@ -70,13 +70,13 @@ public class AppendObjectRecipe extends Recipe {
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                JavaTemplate.Matcher matcher;
                 if (STRING_BUILDER_APPEND.matches(elem)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{sb:any(java.lang.StringBuilder)}.append(#{o:any(java.lang.Object)})")
                                 .bindType("java.lang.StringBuilder").build();
                     }
-                    if ((matcher = before.matcher(getCursor())).find()) {
+                    JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                    if (matcher.find()) {
                         if (after == null) {
                             after = JavaTemplate.builder("#{sb:any(java.lang.StringBuilder)}.insert(#{sb}.length(), #{o:any(java.lang.Object)})")
                                     .bindType("java.lang.StringBuilder").build();

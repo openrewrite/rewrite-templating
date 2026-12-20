@@ -152,12 +152,12 @@ public class EmptyAfterMethodRecipes extends Recipe {
                 JavaTemplate before;
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (PRINT_STREAM_PRINTLN.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{s:any(java.lang.String)});").build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             return null;
                         }
                     }

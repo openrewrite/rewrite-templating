@@ -99,12 +99,12 @@ public class LambdasRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (LIST_SORT.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{is:any(java.util.List<java.lang.Integer>)}.sort((x,y)->x - y);").build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("#{is:any(java.util.List<java.lang.Integer>)}.sort(java.util.Comparator.comparingInt((x)->x));").build();
                             }

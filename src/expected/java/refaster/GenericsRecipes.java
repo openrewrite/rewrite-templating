@@ -108,13 +108,13 @@ public class GenericsRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (ITERATOR_NEXT.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.iterator().next()")
                                     .bindType("java.lang.String").build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             if (after == null) {
                                 after = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.get(0)")
                                         .bindType("java.lang.String").build();
@@ -183,14 +183,14 @@ public class GenericsRecipes extends Recipe {
                 JavaTemplate newMap;
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (COLLECTIONS_EMPTY_LIST.matches(elem)) {
                         if (emptyList == null) {
                             emptyList = JavaTemplate.builder("java.util.Collections.emptyList()")
                                     .bindType("java.util.List<T>")
                                     .genericTypes("K", "T").build();
                         }
-                        if ((matcher = emptyList.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = emptyList.matcher(getCursor());
+                        if (matcher.find()) {
                             return SearchResult.found(elem);
                         }
                     }
@@ -200,7 +200,8 @@ public class GenericsRecipes extends Recipe {
                                     .bindType("java.util.Collection<T>")
                                     .genericTypes("K", "T").build();
                         }
-                        if ((matcher = emptyMap.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = emptyMap.matcher(getCursor());
+                        if (matcher.find()) {
                             return SearchResult.found(elem);
                         }
                     }
@@ -298,14 +299,14 @@ public class GenericsRecipes extends Recipe {
                 JavaTemplate wilcard4;
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
                         if (wilcard1 == null) {
                             wilcard1 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<?>)}.thenComparingInt(null)")
                                     .bindType("java.util.Comparator<?>")
                                     .genericTypes("T").build();
                         }
-                        if ((matcher = wilcard1.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = wilcard1.matcher(getCursor());
+                        if (matcher.find()) {
                             return SearchResult.found(elem);
                         }
                     }
@@ -315,7 +316,8 @@ public class GenericsRecipes extends Recipe {
                                     .bindType("java.util.Comparator<? extends java.lang.Number>")
                                     .genericTypes("T").build();
                         }
-                        if ((matcher = wilcard2.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = wilcard2.matcher(getCursor());
+                        if (matcher.find()) {
                             return SearchResult.found(elem);
                         }
                     }
@@ -325,7 +327,8 @@ public class GenericsRecipes extends Recipe {
                                     .bindType("java.util.Comparator<T>")
                                     .genericTypes("T").build();
                         }
-                        if ((matcher = wilcard3.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = wilcard3.matcher(getCursor());
+                        if (matcher.find()) {
                             return SearchResult.found(elem);
                         }
                     }
@@ -335,7 +338,8 @@ public class GenericsRecipes extends Recipe {
                                     .bindType("java.util.Comparator<? extends T>")
                                     .genericTypes("T").build();
                         }
-                        if ((matcher = wilcard4.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = wilcard4.matcher(getCursor());
+                        if (matcher.find()) {
                             return SearchResult.found(elem);
                         }
                     }
@@ -387,13 +391,13 @@ public class GenericsRecipes extends Recipe {
                 JavaTemplate before;
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (LIST_EQUALS.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{a:any(java.util.List<? extends java.lang.Void>)}.equals(#{b:any(java.util.List<? extends T>)})")
                                     .genericTypes("T extends java.lang.Number").build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             return SearchResult.found(elem);
                         }
                     }
@@ -521,7 +525,6 @@ public class GenericsRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (!isAssignableToTargetType("org.assertj.core.api.ObjectAssert")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
@@ -533,7 +536,8 @@ public class GenericsRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "assertj-core-3"))
                                     .build();
                         }
-                        if ((matcher = before$0.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before$0.matcher(getCursor());
+                        if (matcher.find()) {
                             if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
                                 return super.visitMethodInvocation(elem, ctx);
                             }
@@ -561,7 +565,8 @@ public class GenericsRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "assertj-core-3"))
                                     .build();
                         }
-                        if ((matcher = before$1.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before$1.matcher(getCursor());
+                        if (matcher.find()) {
                             if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
                                 return super.visitMethodInvocation(elem, ctx);
                             }
@@ -633,13 +638,13 @@ public class GenericsRecipes extends Recipe {
                 JavaTemplate before;
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (OBJECTS_EQUALS.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("java.util.Objects.equals(#{actual:any(T)}, #{expected:any(T)})")
                                     .genericTypes("T").build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             return SearchResult.found(elem);
                         }
                     }

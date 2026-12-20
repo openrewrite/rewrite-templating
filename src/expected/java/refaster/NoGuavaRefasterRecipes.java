@@ -101,7 +101,6 @@ public class NoGuavaRefasterRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)})")
@@ -109,7 +108,8 @@ public class NoGuavaRefasterRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             maybeRemoveImport("com.google.common.base.Preconditions");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)})")
@@ -173,7 +173,6 @@ public class NoGuavaRefasterRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.String)})")
@@ -181,7 +180,8 @@ public class NoGuavaRefasterRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             maybeRemoveImport("com.google.common.base.Preconditions");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.String)})")
@@ -245,7 +245,6 @@ public class NoGuavaRefasterRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.Object)})")
@@ -253,7 +252,8 @@ public class NoGuavaRefasterRecipes extends Recipe {
                                     .javaParser(JavaParser.fromJavaVersion().classpathFromResources(ctx, "guava-33"))
                                     .build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             maybeRemoveImport("com.google.common.base.Preconditions");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Objects.requireNonNull(#{object:any(java.lang.Object)}, String.valueOf(#{message:any(java.lang.Object)}))")

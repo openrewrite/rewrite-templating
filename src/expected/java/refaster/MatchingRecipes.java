@@ -111,12 +111,12 @@ public class MatchingRecipes extends Recipe {
 
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                    JavaTemplate.Matcher matcher;
                     if (STRING_IS_EMPTY.matches(elem)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.substring(#{i:any(int)}).isEmpty()").build();
                         }
-                        if ((matcher = before.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                        if (matcher.find()) {
                             if (new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
                                 return super.visitMethodInvocation(elem, ctx);
                             }
@@ -135,7 +135,8 @@ public class MatchingRecipes extends Recipe {
                         if (before2 == null) {
                             before2 = JavaTemplate.builder("#{s:any(java.lang.String)}.substring(#{i:any(int)}).isEmpty()").build();
                         }
-                        if ((matcher = before2.matcher(getCursor())).find()) {
+                        JavaTemplate.Matcher matcher = before2.matcher(getCursor());
+                        if (matcher.find()) {
                             if (!new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
                                 return super.visitMethodInvocation(elem, ctx);
                             }

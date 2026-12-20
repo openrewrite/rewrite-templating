@@ -70,13 +70,13 @@ public class MultilineAfterTemplateRecipe extends Recipe {
 
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                JavaTemplate.Matcher matcher;
                 if (STRING_CONCAT.matches(elem)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{a:any(java.lang.String)}.concat(#{b:any(java.lang.String)})")
                                 .bindType("java.lang.String").build();
                     }
-                    if ((matcher = before.matcher(getCursor())).find()) {
+                    JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                    if (matcher.find()) {
                         if (after == null) {
                             after = JavaTemplate.builder("new StringBuilder()\n.append(#{a:any(java.lang.String)})\n.append(#{b:any(java.lang.String)})\n.toString()")
                                     .bindType("java.lang.String").build();

@@ -72,7 +72,7 @@ public class NewBufferedWriterRecipe extends Recipe {
             @Override
             public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (NEW_BUFFERED_WRITER.matches(elem)) {
+                if (NEW_BUFFERED_WRITER.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before == null) {
                         before = JavaTemplate.builder("new java.io.BufferedWriter(new java.io.FileWriter(#{f:any(java.lang.String)}, #{b:any(java.lang.Boolean)}))")
                                 .bindType("java.io.BufferedWriter").build();

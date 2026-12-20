@@ -102,7 +102,7 @@ public class MultipleDereferencesRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (FILES_DELETE.matches(elem)) {
+                    if (FILES_DELETE.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("java.nio.file.Files.delete(#{p:any(java.nio.file.Path)});").build();
                         }
@@ -170,7 +170,7 @@ public class MultipleDereferencesRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (STRING_IS_EMPTY.matches(elem)) {
+                    if (STRING_IS_EMPTY.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
                         }

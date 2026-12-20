@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.template.processor;
 
+import com.sun.tools.javac.code.Flags;
 import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.code.TypeTag;
@@ -481,16 +482,48 @@ class RecipeWriter {
     }
 
     // The template matcher applies the template to every candidate, so reject what it would reject before calling it
-    private static @Nullable String methodMatcherGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
-        Symbol method = rootInvokedMethod(template, variant);
+    private @Nullable String methodMatcherGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
+        JCTree invocation = rootInvocation(template, variant);
+        Symbol method = invocation instanceof JCTree.JCMethodInvocation ?
+                TreeInfo.symbol(((JCTree.JCMethodInvocation) invocation).meth) :
+                invocation instanceof JCTree.JCNewClass ? ((JCTree.JCNewClass) invocation).constructor : null;
         if (!(method instanceof Symbol.MethodSymbol) ||
                 method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.")) {
             return null;
         }
-        return methodMatchers.constantFor((Symbol.MethodSymbol) method) + ".matches(elem)";
+        com.sun.tools.javac.util.List<JCTree.JCExpression> args = TreeInfo.args(invocation);
+        StringBuilder guard = new StringBuilder(methodMatchers.constantFor((Symbol.MethodSymbol) method)).append(".matches(elem)");
+        if ((method.flags() & Flags.VARARGS) == 0) {
+            guard.append(" && hasArgumentCount(elem, ").append(args.size()).append(")");
+        }
+        for (int i = 0; i < args.size(); i++) {
+            String literal = exactLiteral(TreeInfo.skipParens(args.get(i)));
+            if (literal != null) {
+                guard.append(" && hasLiteralArgument(elem, ").append(i).append(", ").append(literal).append(")");
+            }
+        }
+        return guard.toString();
     }
 
-    private static @Nullable Symbol rootInvokedMethod(TemplateDescriptor template, int variant) {
+    // Numeric literals are left to the matcher, which also accepts a literal of another type with the same value
+    private @Nullable String exactLiteral(JCTree.JCExpression expression) {
+        if (!(expression instanceof JCTree.JCLiteral)) {
+            return null;
+        }
+        JCTree.JCLiteral literal = (JCTree.JCLiteral) expression;
+        switch (literal.typetag) {
+            case BOOLEAN:
+            case CHAR:
+            case CLASS:
+                return processingEnv.getElementUtils().getConstantExpression(literal.getValue());
+            case BOT:
+                return "null";
+            default:
+                return null;
+        }
+    }
+
+    private static @Nullable JCTree rootInvocation(TemplateDescriptor template, int variant) {
         if (template.method.body.stats.size() != 1) {
             return null;
         }
@@ -498,10 +531,7 @@ class RecipeWriter {
         if (root instanceof JCTree.JCExpression) {
             root = TreeInfo.skipParens((JCTree.JCExpression) root);
         }
-        if (root instanceof JCTree.JCMethodInvocation) {
-            return TreeInfo.symbol(((JCTree.JCMethodInvocation) root).meth);
-        }
-        return root instanceof JCTree.JCNewClass ? ((JCTree.JCNewClass) root).constructor : null;
+        return root instanceof JCTree.JCMethodInvocation || root instanceof JCTree.JCNewClass ? root : null;
     }
 
     private static String generateReferenceComparisonGuard(TemplateDescriptor beforeTemplate, int arity, Map<Name, Integer> beforeParameters, String methodSuffix) {

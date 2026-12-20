@@ -70,7 +70,7 @@ public class FindListAddRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (LIST_ADD.matches(elem)) {
+                if (LIST_ADD.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.add(#{o:any(java.lang.String)})").build();
                     }

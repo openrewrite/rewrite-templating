@@ -102,7 +102,7 @@ public class EscapesRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (STRING_FORMAT.matches(elem)) {
+                    if (STRING_FORMAT.matches(elem) && hasLiteralArgument(elem, 0, "\"%s\"")) {
                         if (before == null) {
                             before = JavaTemplate.builder("String.format(\"\\\"%s\\\"\", com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)}))")
                                     .bindType("java.lang.String")
@@ -176,7 +176,7 @@ public class EscapesRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (STRING_SPLIT.matches(elem)) {
+                    if (STRING_SPLIT.matches(elem) && hasArgumentCount(elem, 1) && hasLiteralArgument(elem, 0, "[^\\S]+")) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.split(\"[^\\\\S]+\")")
                                     .bindType("java.lang.String[]").build();

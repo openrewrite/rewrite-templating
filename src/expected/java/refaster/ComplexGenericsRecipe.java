@@ -72,7 +72,7 @@ public class ComplexGenericsRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (LIST_CONTAINS_ALL.matches(elem)) {
+                if (LIST_CONTAINS_ALL.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{stream:any(java.util.stream.Stream<S>)}.collect(#{collector:any(java.util.stream.Collector<S, ?, ? extends java.util.List<T>>)}).containsAll(#{list:any(java.util.List<U>)})")
                                 .genericTypes("S extends java.io.Serializable & java.lang.Comparable<? super S>", "T extends S", "U extends T").build();

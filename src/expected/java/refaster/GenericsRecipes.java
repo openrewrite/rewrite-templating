@@ -109,7 +109,7 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (ITERATOR_NEXT.matches(elem)) {
+                    if (ITERATOR_NEXT.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{l:any(java.util.List<java.lang.String>)}.iterator().next()")
                                     .bindType("java.lang.String").build();
@@ -184,7 +184,7 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (COLLECTIONS_EMPTY_LIST.matches(elem)) {
+                    if (COLLECTIONS_EMPTY_LIST.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (emptyList == null) {
                             emptyList = JavaTemplate.builder("java.util.Collections.emptyList()")
                                     .bindType("java.util.List<T>")
@@ -194,7 +194,7 @@ public class GenericsRecipes extends Recipe {
                             return SearchResult.found(elem);
                         }
                     }
-                    if (MAP_VALUES.matches(elem)) {
+                    if (MAP_VALUES.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (emptyMap == null) {
                             emptyMap = JavaTemplate.builder("java.util.Collections.<K, T>emptyMap().values()")
                                     .bindType("java.util.Collection<T>")
@@ -210,7 +210,7 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (NEW_ARRAY_LIST.matches(elem)) {
+                    if (NEW_ARRAY_LIST.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (newList == null) {
                             newList = JavaTemplate.builder("new java.util.ArrayList<>()")
                                     .bindType("java.util.List<T>")
@@ -220,7 +220,7 @@ public class GenericsRecipes extends Recipe {
                             return SearchResult.found(elem);
                         }
                     }
-                    if (NEW_HASH_MAP.matches(elem)) {
+                    if (NEW_HASH_MAP.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (newMap == null) {
                             newMap = JavaTemplate.builder("new java.util.HashMap<>()")
                                     .bindType("java.util.Map<K, T>")
@@ -303,7 +303,7 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
+                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem) && hasArgumentCount(elem, 1) && hasLiteralArgument(elem, 0, null)) {
                         if (wilcard1 == null) {
                             wilcard1 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<?>)}.thenComparingInt(null)")
                                     .bindType("java.util.Comparator<?>")
@@ -313,7 +313,7 @@ public class GenericsRecipes extends Recipe {
                             return SearchResult.found(elem);
                         }
                     }
-                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
+                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem) && hasArgumentCount(elem, 1) && hasLiteralArgument(elem, 0, null)) {
                         if (wilcard2 == null) {
                             wilcard2 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<? extends java.lang.Number>)}.thenComparingInt(null)")
                                     .bindType("java.util.Comparator<? extends java.lang.Number>")
@@ -323,7 +323,7 @@ public class GenericsRecipes extends Recipe {
                             return SearchResult.found(elem);
                         }
                     }
-                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
+                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem) && hasArgumentCount(elem, 1) && hasLiteralArgument(elem, 0, null)) {
                         if (wilcard3 == null) {
                             wilcard3 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<T>)}.thenComparingInt(null)")
                                     .bindType("java.util.Comparator<T>")
@@ -333,7 +333,7 @@ public class GenericsRecipes extends Recipe {
                             return SearchResult.found(elem);
                         }
                     }
-                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem)) {
+                    if (COMPARATOR_THEN_COMPARING_INT.matches(elem) && hasArgumentCount(elem, 1) && hasLiteralArgument(elem, 0, null)) {
                         if (wilcard4 == null) {
                             wilcard4 = JavaTemplate.builder("#{cmp:any(java.util.Comparator<? extends T>)}.thenComparingInt(null)")
                                     .bindType("java.util.Comparator<? extends T>")
@@ -392,7 +392,7 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (LIST_EQUALS.matches(elem)) {
+                    if (LIST_EQUALS.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{a:any(java.util.List<? extends java.lang.Void>)}.equals(#{b:any(java.util.List<? extends T>)})")
                                     .genericTypes("T extends java.lang.Number").build();
@@ -529,7 +529,7 @@ public class GenericsRecipes extends Recipe {
                     if (!isAssignableToTargetType("org.assertj.core.api.ObjectAssert")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
-                    if (ABSTRACT_BOOLEAN_ASSERT_IS_TRUE.matches(elem)) {
+                    if (ABSTRACT_BOOLEAN_ASSERT_IS_TRUE.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before$0 == null) {
                             before$0 = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} == #{expected:any(T)}).isTrue()")
                                     .bindType("org.assertj.core.api.AbstractBooleanAssert<?>")
@@ -557,7 +557,7 @@ public class GenericsRecipes extends Recipe {
                             );
                         }
                     }
-                    if (ABSTRACT_BOOLEAN_ASSERT_IS_FALSE.matches(elem)) {
+                    if (ABSTRACT_BOOLEAN_ASSERT_IS_FALSE.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before$1 == null) {
                             before$1 = JavaTemplate.builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} != #{expected:any(T)}).isFalse()")
                                     .bindType("org.assertj.core.api.AbstractBooleanAssert<?>")
@@ -638,7 +638,7 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (OBJECTS_EQUALS.matches(elem)) {
+                    if (OBJECTS_EQUALS.matches(elem) && hasArgumentCount(elem, 2)) {
                         if (before == null) {
                             before = JavaTemplate.builder("java.util.Objects.equals(#{actual:any(T)}, #{expected:any(T)})")
                                     .genericTypes("T").build();

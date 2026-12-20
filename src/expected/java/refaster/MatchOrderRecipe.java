@@ -72,7 +72,7 @@ public class MatchOrderRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (STRING_EQUALS.matches(elem)) {
+                if (STRING_EQUALS.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before1 == null) {
                         before1 = JavaTemplate.builder("#{str:any(java.lang.String)}.equals(#{literal:any(java.lang.String)})").build();
                     }
@@ -94,7 +94,7 @@ public class MatchOrderRecipe extends Recipe {
                         );
                     }
                 }
-                if (STRING_EQUALS.matches(elem)) {
+                if (STRING_EQUALS.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before2 == null) {
                         before2 = JavaTemplate.builder("#{str:any(java.lang.String)}.equals(#{literal:any(java.lang.String)})").build();
                     }

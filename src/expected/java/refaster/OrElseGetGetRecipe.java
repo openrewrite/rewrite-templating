@@ -72,7 +72,7 @@ public class OrElseGetGetRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (OPTIONAL_OR_ELSE_GET.matches(elem)) {
+                if (OPTIONAL_OR_ELSE_GET.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{o1:any(java.util.Optional<T>)}.orElseGet(()->#{o2:any(java.util.Optional<T>)}.get())")
                                 .bindType("T")

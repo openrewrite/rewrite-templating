@@ -71,7 +71,7 @@ public class MultilineAfterTemplateRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (STRING_CONCAT.matches(elem)) {
+                if (STRING_CONCAT.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{a:any(java.lang.String)}.concat(#{b:any(java.lang.String)})")
                                 .bindType("java.lang.String").build();

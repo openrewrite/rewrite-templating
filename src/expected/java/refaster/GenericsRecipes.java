@@ -210,21 +210,25 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (newList == null) {
-                        newList = JavaTemplate.builder("new java.util.ArrayList<>()")
-                                .bindType("java.util.List<T>")
-                                .genericTypes("K", "T").build();
+                    if (NEW_ARRAY_LIST.matches(elem)) {
+                        if (newList == null) {
+                            newList = JavaTemplate.builder("new java.util.ArrayList<>()")
+                                    .bindType("java.util.List<T>")
+                                    .genericTypes("K", "T").build();
+                        }
+                        if ((matcher = newList.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
-                    if ((matcher = newList.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
-                    }
-                    if (newMap == null) {
-                        newMap = JavaTemplate.builder("new java.util.HashMap<>()")
-                                .bindType("java.util.Map<K, T>")
-                                .genericTypes("K", "T").build();
-                    }
-                    if ((matcher = newMap.matcher(getCursor())).find()) {
-                        return SearchResult.found(elem);
+                    if (NEW_HASH_MAP.matches(elem)) {
+                        if (newMap == null) {
+                            newMap = JavaTemplate.builder("new java.util.HashMap<>()")
+                                    .bindType("java.util.Map<K, T>")
+                                    .genericTypes("K", "T").build();
+                        }
+                        if ((matcher = newMap.matcher(getCursor())).find()) {
+                            return SearchResult.found(elem);
+                        }
                     }
                     return super.visitNewClass(elem, ctx);
                 }

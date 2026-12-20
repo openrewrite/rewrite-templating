@@ -290,22 +290,24 @@ public class RefasterAnyOfRecipes extends Recipe {
                 @Override
                 public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before$0 == null) {
-                        before$0 = JavaTemplate.builder("new java.util.LinkedList()")
-                                .bindType("java.util.List").build();
-                    }
-                    if ((matcher = before$0.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.LinkedList");
-                        if (after == null) {
-                            after = JavaTemplate.builder("new java.util.ArrayList()")
+                    if (NEW_LINKED_LIST.matches(elem)) {
+                        if (before$0 == null) {
+                            before$0 = JavaTemplate.builder("new java.util.LinkedList()")
                                     .bindType("java.util.List").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace()),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before$0.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.LinkedList");
+                            if (after == null) {
+                                after = JavaTemplate.builder("new java.util.ArrayList()")
+                                        .bindType("java.util.List").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace()),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitNewClass(elem, ctx);
                 }

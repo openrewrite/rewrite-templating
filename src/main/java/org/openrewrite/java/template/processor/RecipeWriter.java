@@ -467,7 +467,8 @@ class RecipeWriter {
                 block.append(generateAfterApplication(beforeTemplate, descriptor.afterTemplate, i, beforeParameters));
             }
             block.append("                }\n");
-            String guard = "MethodInvocation".equals(methodSuffix) ? methodInvocationGuard(beforeTemplate, i, methodMatchers) : null;
+            String guard = "MethodInvocation".equals(methodSuffix) || "NewClass".equals(methodSuffix) ?
+                    methodMatcherGuard(beforeTemplate, i, methodMatchers) : null;
             if (guard != null) {
                 String variant = block.substring(variantStart, block.length() - 1);
                 block.setLength(variantStart);
@@ -480,12 +481,8 @@ class RecipeWriter {
     }
 
     // The template matcher applies the template to every candidate, so reject what it would reject before calling it
-    private static @Nullable String methodInvocationGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
-        JCTree.JCMethodInvocation call = rootMethodInvocation(template, variant);
-        if (call == null) {
-            return null;
-        }
-        Symbol method = TreeInfo.symbol(call.meth);
+    private static @Nullable String methodMatcherGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
+        Symbol method = rootInvokedMethod(template, variant);
         if (!(method instanceof Symbol.MethodSymbol) ||
                 method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.")) {
             return null;
@@ -493,7 +490,7 @@ class RecipeWriter {
         return methodMatchers.constantFor((Symbol.MethodSymbol) method) + ".matches(elem)";
     }
 
-    private static JCTree.@Nullable JCMethodInvocation rootMethodInvocation(TemplateDescriptor template, int variant) {
+    private static @Nullable Symbol rootInvokedMethod(TemplateDescriptor template, int variant) {
         if (template.method.body.stats.size() != 1) {
             return null;
         }
@@ -501,7 +498,14 @@ class RecipeWriter {
         if (root instanceof JCTree.JCExpression) {
             root = TreeInfo.skipParens((JCTree.JCExpression) root);
         }
-        return root instanceof JCTree.JCMethodInvocation ? (JCTree.JCMethodInvocation) root : null;
+        if (root instanceof JCTree.JCMethodInvocation) {
+            return TreeInfo.symbol(((JCTree.JCMethodInvocation) root).meth);
+        }
+        // An anonymous class gets a constructor of its own, rather than the one of the class it extends
+        if (root instanceof JCTree.JCNewClass && ((JCTree.JCNewClass) root).def == null) {
+            return ((JCTree.JCNewClass) root).constructor;
+        }
+        return null;
     }
 
     private static String generateReferenceComparisonGuard(TemplateDescriptor beforeTemplate, int arity, Map<Name, Integer> beforeParameters, String methodSuffix) {

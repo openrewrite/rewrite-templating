@@ -501,11 +501,7 @@ class RecipeWriter {
         if (root instanceof JCTree.JCMethodInvocation) {
             return TreeInfo.symbol(((JCTree.JCMethodInvocation) root).meth);
         }
-        // An anonymous class gets a constructor of its own, rather than the one of the class it extends
-        if (root instanceof JCTree.JCNewClass && ((JCTree.JCNewClass) root).def == null) {
-            return ((JCTree.JCNewClass) root).constructor;
-        }
-        return null;
+        return root instanceof JCTree.JCNewClass ? ((JCTree.JCNewClass) root).constructor : null;
     }
 
     private static String generateReferenceComparisonGuard(TemplateDescriptor beforeTemplate, int arity, Map<Name, Integer> beforeParameters, String methodSuffix) {

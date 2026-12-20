@@ -135,6 +135,14 @@ class RefasterTemplateProcessorTest {
     }
 
     @Test
+    void anonymousClassInBeforeTemplate() {
+        Compilation compilation = compileFixture("refaster/AnonymousClass.java");
+        assertThat(compilation).succeeded();
+        assertThat(compilation).hadNoteContaining("Anonymous classes in @BeforeTemplate are currently not supported");
+        assertEquals(0, compilation.generatedSourceFiles().size(), "Must not generate recipe for anonymous class");
+    }
+
+    @Test
     void extraArguments() {
         Compilation compilation = compileFixture("refaster/ExtraArguments.java");
         assertThat(compilation).succeeded();

@@ -31,6 +31,7 @@ import org.openrewrite.java.template.internal.UsedMethodDetector;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -179,6 +180,31 @@ class TemplateDescriptor {
             }
         }
         return sourceContent;
+    }
+
+    public boolean validateBeforeTemplate() {
+        if (!validate()) {
+            return false;
+        }
+        if (containsAnonymousClass()) {
+            RefasterTemplateProcessor.printNoteOnce(processingEnv, "Anonymous classes in @BeforeTemplate are currently not supported", classDecl.sym);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean containsAnonymousClass() {
+        AtomicBoolean found = new AtomicBoolean();
+        new TreeScanner() {
+            @Override
+            public void visitNewClass(JCTree.JCNewClass newClass) {
+                if (newClass.def != null) {
+                    found.set(true);
+                }
+                super.visitNewClass(newClass);
+            }
+        }.scan(method.getBody());
+        return found.get();
     }
 
     public boolean validate() {

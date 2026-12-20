@@ -694,15 +694,17 @@ public class GenericsRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{a:any(T)} == #{b:any(T)} && #{b} != #{c:any(T)} && #{d:any(T)}.equals(#{a})")
-                                .genericTypes("T").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (anyPrimitive(matcher.parameter(0), matcher.parameter(1), matcher.parameter(2))) {
-                            return super.visitBinary(elem, ctx);
+                    if (elem.getOperator() == J.Binary.Type.And && isBinary(elem.getLeft(), J.Binary.Type.And) && isCall(elem.getRight(), OBJECT_EQUALS, 1)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{a:any(T)} == #{b:any(T)} && #{b} != #{c:any(T)} && #{d:any(T)}.equals(#{a})")
+                                    .genericTypes("T").build();
                         }
-                        return SearchResult.found(elem);
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (anyPrimitive(matcher.parameter(0), matcher.parameter(1), matcher.parameter(2))) {
+                                return super.visitBinary(elem, ctx);
+                            }
+                            return SearchResult.found(elem);
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }

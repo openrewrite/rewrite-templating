@@ -21,6 +21,7 @@ import org.openrewrite.ExecutionContext;
 import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.UseStaticImport;
 import org.openrewrite.java.cleanup.SimplifyBooleanExpressionVisitor;
 import org.openrewrite.java.cleanup.UnnecessaryParenthesesVisitor;
@@ -51,6 +52,29 @@ public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionC
     protected static boolean hasLiteralArgument(MethodCall call, int index, @Nullable Object value) {
         List<Expression> args = call.getArguments();
         return index < args.size() && J.Literal.isLiteralValue(args.get(index).unwrap(), value);
+    }
+
+    protected static boolean isBinary(Expression expression, J.Binary.Type operator) {
+        Expression unwrapped = expression.unwrap();
+        return unwrapped instanceof J.Binary && ((J.Binary) unwrapped).getOperator() == operator;
+    }
+
+    protected static boolean isUnary(Expression expression, J.Unary.Type operator) {
+        Expression unwrapped = expression.unwrap();
+        return unwrapped instanceof J.Unary && ((J.Unary) unwrapped).getOperator() == operator;
+    }
+
+    protected static boolean isCall(Expression expression, MethodMatcher matcher) {
+        return matcher.matches(expression.unwrap());
+    }
+
+    protected static boolean isCall(Expression expression, MethodMatcher matcher, int argumentCount) {
+        Expression unwrapped = expression.unwrap();
+        return matcher.matches(unwrapped) && hasArgumentCount((MethodCall) unwrapped, argumentCount);
+    }
+
+    protected static boolean isLiteral(Expression expression, @Nullable Object value) {
+        return J.Literal.isLiteralValue(expression.unwrap(), value);
     }
 
     /**

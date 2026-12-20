@@ -234,19 +234,21 @@ public class MultipleDereferencesRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{o:any(java.lang.Object)} == #{o}").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("true").build();
+                    if (elem.getOperator() == J.Binary.Type.Equal) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{o:any(java.lang.Object)} == #{o}").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace()),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("true").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace()),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }

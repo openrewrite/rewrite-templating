@@ -101,19 +101,21 @@ public class ShouldSupportNestedClassesRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String)}.length() > 0").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("!#{s:any(java.lang.String)}.isEmpty()").build();
+                    if (elem.getOperator() == J.Binary.Type.GreaterThan && isCall(elem.getLeft(), STRING_LENGTH, 0)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String)}.length() > 0").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("!#{s:any(java.lang.String)}.isEmpty()").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }
@@ -165,19 +167,21 @@ public class ShouldSupportNestedClassesRecipes extends Recipe {
                 @Override
                 public J visitBinary(J.Binary elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("#{s:any(java.lang.String)}.length() == 0").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
+                    if (elem.getOperator() == J.Binary.Type.Equal && isCall(elem.getLeft(), STRING_LENGTH, 0)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("#{s:any(java.lang.String)}.length() == 0").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                        );
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                            );
+                        }
                     }
                     return super.visitBinary(elem, ctx);
                 }

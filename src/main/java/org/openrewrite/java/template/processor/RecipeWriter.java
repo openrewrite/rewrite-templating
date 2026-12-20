@@ -436,7 +436,9 @@ class RecipeWriter {
             }
             block.append("                }\n");
             String guard = "MethodInvocation".equals(methodSuffix) || "NewClass".equals(methodSuffix) ?
-                    methodMatcherGuard(beforeTemplate, i, methodMatchers) : null;
+                    methodMatcherGuard(beforeTemplate, i, methodMatchers) :
+                    "Binary".equals(methodSuffix) || "Unary".equals(methodSuffix) || "Ternary".equals(methodSuffix) ?
+                            shapeGuard(beforeTemplate, i, methodMatchers) : null;
             if (guard != null) {
                 String variant = block.substring(variantStart, block.length() - 1);
                 block.setLength(variantStart);
@@ -451,15 +453,12 @@ class RecipeWriter {
     // The template matcher applies the template to every candidate, so reject what it would reject before calling it
     private @Nullable String methodMatcherGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
         JCTree invocation = rootInvocation(template, variant);
-        Symbol method = invocation instanceof JCTree.JCMethodInvocation ?
-                TreeInfo.symbol(((JCTree.JCMethodInvocation) invocation).meth) :
-                invocation instanceof JCTree.JCNewClass ? ((JCTree.JCNewClass) invocation).constructor : null;
-        if (!(method instanceof Symbol.MethodSymbol) ||
-                method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.")) {
+        Symbol.MethodSymbol method = invocation == null ? null : calledMethod(invocation);
+        if (method == null) {
             return null;
         }
         com.sun.tools.javac.util.List<JCTree.JCExpression> args = TreeInfo.args(invocation);
-        StringBuilder guard = new StringBuilder(methodMatchers.constantFor((Symbol.MethodSymbol) method)).append(".matches(elem)");
+        StringBuilder guard = new StringBuilder(methodMatchers.constantFor(method)).append(".matches(elem)");
         if ((method.flags() & Flags.VARARGS) == 0) {
             guard.append(" && hasArgumentCount(elem, ").append(args.size()).append(")");
         }
@@ -470,6 +469,132 @@ class RecipeWriter {
             }
         }
         return guard.toString();
+    }
+
+    // Like methodMatcherGuard, but for operators: the matcher unwraps parentheses and compares operators and the
+    // operands in order, so check the root's operator and what each operand must be before calling it
+    private @Nullable String shapeGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
+        if (template.method.body.stats.size() != 1) {
+            return null;
+        }
+        JCTree root = template.root(variant);
+        if (root instanceof JCTree.JCExpression) {
+            root = TreeInfo.skipParens((JCTree.JCExpression) root);
+        }
+        List<String> conditions = new ArrayList<>();
+        if (root instanceof JCTree.JCBinary) {
+            JCTree.JCBinary binary = (JCTree.JCBinary) root;
+            conditions.add("elem.getOperator() == J.Binary.Type." + binaryOperator(binary.getTag()));
+            addOperandCondition(conditions, "elem.getLeft()", binary.lhs, methodMatchers);
+            addOperandCondition(conditions, "elem.getRight()", binary.rhs, methodMatchers);
+        } else if (root instanceof JCTree.JCUnary) {
+            JCTree.JCUnary unary = (JCTree.JCUnary) root;
+            conditions.add("elem.getOperator() == J.Unary.Type." + unaryOperator(unary.getTag()));
+            addOperandCondition(conditions, "elem.getExpression()", unary.arg, methodMatchers);
+        } else if (root instanceof JCTree.JCConditional) {
+            JCTree.JCConditional conditional = (JCTree.JCConditional) root;
+            addOperandCondition(conditions, "elem.getCondition()", conditional.cond, methodMatchers);
+            addOperandCondition(conditions, "elem.getTruePart()", conditional.truepart, methodMatchers);
+            addOperandCondition(conditions, "elem.getFalsePart()", conditional.falsepart, methodMatchers);
+        }
+        return conditions.isEmpty() ? null : String.join(" && ", conditions);
+    }
+
+    private void addOperandCondition(List<String> conditions, String operand, JCTree.JCExpression templateOperand, MethodMatcherConstants methodMatchers) {
+        JCTree.JCExpression expression = TreeInfo.skipParens(templateOperand);
+        if (expression instanceof JCTree.JCBinary) {
+            conditions.add("isBinary(" + operand + ", J.Binary.Type." + binaryOperator(expression.getTag()) + ")");
+        } else if (expression instanceof JCTree.JCUnary) {
+            conditions.add("isUnary(" + operand + ", J.Unary.Type." + unaryOperator(expression.getTag()) + ")");
+        } else if (expression instanceof JCTree.JCMethodInvocation || expression instanceof JCTree.JCNewClass) {
+            Symbol.MethodSymbol method = calledMethod(expression);
+            if (method != null) {
+                conditions.add("isCall(" + operand + ", " + methodMatchers.constantFor(method) +
+                        ((method.flags() & Flags.VARARGS) == 0 ? ", " + TreeInfo.args(expression).size() : "") + ")");
+            }
+        } else {
+            String literal = exactLiteral(expression);
+            if (literal != null) {
+                conditions.add("isLiteral(" + operand + ", " + literal + ")");
+            }
+        }
+    }
+
+    private static Symbol.@Nullable MethodSymbol calledMethod(JCTree invocation) {
+        Symbol method = invocation instanceof JCTree.JCMethodInvocation ?
+                TreeInfo.symbol(((JCTree.JCMethodInvocation) invocation).meth) :
+                invocation instanceof JCTree.JCNewClass ? ((JCTree.JCNewClass) invocation).constructor : null;
+        return method instanceof Symbol.MethodSymbol &&
+               !method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.") ?
+                (Symbol.MethodSymbol) method : null;
+    }
+
+    private static String binaryOperator(JCTree.Tag tag) {
+        switch (tag) {
+            case PLUS:
+                return "Addition";
+            case MINUS:
+                return "Subtraction";
+            case MUL:
+                return "Multiplication";
+            case DIV:
+                return "Division";
+            case MOD:
+                return "Modulo";
+            case LT:
+                return "LessThan";
+            case GT:
+                return "GreaterThan";
+            case LE:
+                return "LessThanOrEqual";
+            case GE:
+                return "GreaterThanOrEqual";
+            case EQ:
+                return "Equal";
+            case NE:
+                return "NotEqual";
+            case BITAND:
+                return "BitAnd";
+            case BITOR:
+                return "BitOr";
+            case BITXOR:
+                return "BitXor";
+            case SL:
+                return "LeftShift";
+            case SR:
+                return "RightShift";
+            case USR:
+                return "UnsignedRightShift";
+            case OR:
+                return "Or";
+            case AND:
+                return "And";
+            default:
+                throw new IllegalArgumentException("Unexpected binary operator " + tag);
+        }
+    }
+
+    private static String unaryOperator(JCTree.Tag tag) {
+        switch (tag) {
+            case PREINC:
+                return "PreIncrement";
+            case PREDEC:
+                return "PreDecrement";
+            case POSTINC:
+                return "PostIncrement";
+            case POSTDEC:
+                return "PostDecrement";
+            case POS:
+                return "Positive";
+            case NEG:
+                return "Negative";
+            case COMPL:
+                return "Complement";
+            case NOT:
+                return "Not";
+            default:
+                throw new IllegalArgumentException("Unexpected unary operator " + tag);
+        }
     }
 
     // Numeric literals are left to the matcher, which also accepts a literal of another type with the same value

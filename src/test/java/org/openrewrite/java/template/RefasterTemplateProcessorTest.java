@@ -111,6 +111,7 @@ class RefasterTemplateProcessorTest {
       "MethodInvocationGuards",
       "MultipleDereferences",
       "NoGuavaRefaster",
+      "OperatorGuards",
       "Parameters",
       "PicnicRules",
       "PreconditionsVerifier",

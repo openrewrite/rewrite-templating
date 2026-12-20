@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -41,6 +42,9 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class NestedPreconditionsRecipe extends Recipe {
+
+    private static final MethodMatcher NEW_HASH_MAP = new MethodMatcher("java.util.HashMap <init>(..)", true);
+    private static final MethodMatcher NEW_LINKED_HASH_MAP = new MethodMatcher("java.util.LinkedHashMap <init>(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -69,39 +73,43 @@ public class NestedPreconditionsRecipe extends Recipe {
             @Override
             public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (hashMap == null) {
-                    hashMap = JavaTemplate.builder("new java.util.HashMap(#{size:any(int)})")
-                            .bindType("java.util.Map").build();
-                }
-                if ((matcher = hashMap.matcher(getCursor())).find()) {
-                    maybeRemoveImport("java.util.HashMap");
-                    if (after == null) {
-                        after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
+                if (NEW_HASH_MAP.matches(elem)) {
+                    if (hashMap == null) {
+                        hashMap = JavaTemplate.builder("new java.util.HashMap(#{size:any(int)})")
                                 .bindType("java.util.Map").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES
-                    );
+                    if ((matcher = hashMap.matcher(getCursor())).find()) {
+                        maybeRemoveImport("java.util.HashMap");
+                        if (after == null) {
+                            after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
+                                    .bindType("java.util.Map").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES
+                        );
+                    }
                 }
-                if (linkedHashMap == null) {
-                    linkedHashMap = JavaTemplate.builder("new java.util.LinkedHashMap(#{size:any(int)})")
-                            .bindType("java.util.Map").build();
-                }
-                if ((matcher = linkedHashMap.matcher(getCursor())).find()) {
-                    maybeRemoveImport("java.util.LinkedHashMap");
-                    if (after == null) {
-                        after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
+                if (NEW_LINKED_HASH_MAP.matches(elem)) {
+                    if (linkedHashMap == null) {
+                        linkedHashMap = JavaTemplate.builder("new java.util.LinkedHashMap(#{size:any(int)})")
                                 .bindType("java.util.Map").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES
-                    );
+                    if ((matcher = linkedHashMap.matcher(getCursor())).find()) {
+                        maybeRemoveImport("java.util.LinkedHashMap");
+                        if (after == null) {
+                            after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
+                                    .bindType("java.util.Map").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES
+                        );
+                    }
                 }
                 return super.visitNewClass(elem, ctx);
             }
@@ -115,11 +123,11 @@ public class NestedPreconditionsRecipe extends Recipe {
                         Preconditions.or(
                                 Preconditions.and(
                                         new UsesType<>("java.util.HashMap", true),
-                                        new UsesMethod<>("java.util.HashMap <init>(..)", true)
+                                        new UsesMethod<>(NEW_HASH_MAP)
                                 ),
                                 Preconditions.and(
                                         new UsesType<>("java.util.LinkedHashMap", true),
-                                        new UsesMethod<>("java.util.LinkedHashMap <init>(..)", true)
+                                        new UsesMethod<>(NEW_LINKED_HASH_MAP)
                                 )
                         )
                 ),

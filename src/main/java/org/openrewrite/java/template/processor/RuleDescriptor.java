@@ -114,7 +114,7 @@ class RuleDescriptor {
                 JCTree.JCMethodDecl resolvedMethod = (JCTree.JCMethodDecl) javacResolution.resolveAll(context, cu, singletonList(beforeTemplate.method)).get(beforeTemplate.method);
                 resolvedMethod.params = beforeTemplate.method.params;
                 beforeTemplate.method = resolvedMethod;
-                if (!beforeTemplate.validate()) {
+                if (!beforeTemplate.validateBeforeTemplate()) {
                     return false;
                 }
             }

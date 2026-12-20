@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -41,6 +42,9 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class NewBufferedWriterRecipe extends Recipe {
+
+    private static final MethodMatcher NEW_BUFFERED_WRITER = new MethodMatcher("java.io.BufferedWriter <init>(..)", true);
+    private static final MethodMatcher NEW_FILE_WRITER = new MethodMatcher("java.io.FileWriter <init>(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -68,22 +72,24 @@ public class NewBufferedWriterRecipe extends Recipe {
             @Override
             public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (before == null) {
-                    before = JavaTemplate.builder("new java.io.BufferedWriter(new java.io.FileWriter(#{f:any(java.lang.String)}, #{b:any(java.lang.Boolean)}))")
-                            .bindType("java.io.BufferedWriter").build();
-                }
-                if ((matcher = before.matcher(getCursor())).find()) {
-                    maybeRemoveImport("java.io.FileWriter");
-                    if (after == null) {
-                        after = JavaTemplate.builder("java.nio.file.Files.newBufferedWriter(new java.io.File(#{f:any(java.lang.String)}).toPath(), #{b:any(java.lang.Boolean)} ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.CREATE)")
+                if (NEW_BUFFERED_WRITER.matches(elem)) {
+                    if (before == null) {
+                        before = JavaTemplate.builder("new java.io.BufferedWriter(new java.io.FileWriter(#{f:any(java.lang.String)}, #{b:any(java.lang.Boolean)}))")
                                 .bindType("java.io.BufferedWriter").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                    );
+                    if ((matcher = before.matcher(getCursor())).find()) {
+                        maybeRemoveImport("java.io.FileWriter");
+                        if (after == null) {
+                            after = JavaTemplate.builder("java.nio.file.Files.newBufferedWriter(new java.io.File(#{f:any(java.lang.String)}).toPath(), #{b:any(java.lang.Boolean)} ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.CREATE)")
+                                    .bindType("java.io.BufferedWriter").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                        );
+                    }
                 }
                 return super.visitNewClass(elem, ctx);
             }
@@ -93,8 +99,8 @@ public class NewBufferedWriterRecipe extends Recipe {
                 Preconditions.and(
                         new UsesType<>("java.io.BufferedWriter", true),
                         new UsesType<>("java.io.FileWriter", true),
-                        new UsesMethod<>("java.io.BufferedWriter <init>(..)", true),
-                        new UsesMethod<>("java.io.FileWriter <init>(..)", true),
+                        new UsesMethod<>(NEW_BUFFERED_WRITER),
+                        new UsesMethod<>(NEW_FILE_WRITER),
                         Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                         Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                 ),

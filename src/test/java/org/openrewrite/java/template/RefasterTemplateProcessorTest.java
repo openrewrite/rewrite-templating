@@ -51,6 +51,7 @@ import static org.openrewrite.java.template.Fixtures.fixture;
 class RefasterTemplateProcessorTest {
     @ParameterizedTest
     @ValueSource(strings = {
+      "AppendObject",
       "AssertThatIsNull",
       "CharacterEscapeAnnotation",
       "ClasspathFromResourcesTransitive",
@@ -131,6 +132,14 @@ class RefasterTemplateProcessorTest {
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteContaining("@AfterTemplate defines arguments that are not present in all @BeforeTemplate methods");
         assertEquals(0, compilation.generatedSourceFiles().size(), "Must not generate recipe for missing arguments");
+    }
+
+    @Test
+    void anonymousClassInBeforeTemplate() {
+        Compilation compilation = compileFixture("refaster/AnonymousClass.java");
+        assertThat(compilation).succeeded();
+        assertThat(compilation).hadNoteContaining("Anonymous classes in @BeforeTemplate are currently not supported");
+        assertEquals(0, compilation.generatedSourceFiles().size(), "Must not generate recipe for anonymous class");
     }
 
     @Test

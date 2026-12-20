@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -61,6 +62,7 @@ public class RefasterAnyOfRecipes extends Recipe {
     public List<Recipe> getRecipeList() {
         return Arrays.asList(
                 new StringIsEmptyRecipe(),
+                new LengthAtMostZeroRecipe(),
                 new EmptyListRecipe(),
                 new NewStringFromCharArraySubSequenceRecipe(),
                 new ChangeOrderParametersRecipe()
@@ -73,6 +75,8 @@ public class RefasterAnyOfRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class StringIsEmptyRecipe extends Recipe {
+
+        private static final MethodMatcher STRING_LENGTH = new MethodMatcher("java.lang.String length(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -135,7 +139,87 @@ public class RefasterAnyOfRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.lang.String length(..)", true),
+                            new UsesMethod<>(STRING_LENGTH),
+                            Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
+                            Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
+                    ),
+                    javaVisitor
+            );
+        }
+    }
+
+    /**
+     * OpenRewrite recipe created for Refaster template {@code RefasterAnyOf.LengthAtMostZero}.
+     */
+    @SuppressWarnings("all")
+    @NullMarked
+    public static class LengthAtMostZeroRecipe extends Recipe {
+
+        private static final MethodMatcher STRING_LENGTH = new MethodMatcher("java.lang.String length(..)", true);
+        private static final MethodMatcher STRING_TO_STRING = new MethodMatcher("java.lang.String toString(..)", true);
+
+        /**
+         * Instantiates a new instance.
+         */
+        public LengthAtMostZeroRecipe() {}
+
+        @Override
+        public String getDisplayName() {
+            //language=markdown
+            return "Refaster template `RefasterAnyOf.LengthAtMostZero`";
+        }
+
+        @Override
+        public String getDescription() {
+            //language=markdown
+            return "Recipe created for the following Refaster template:\n```java\npublic static class LengthAtMostZero {\n    \n    @BeforeTemplate\n    boolean before(String s) {\n        return Refaster.anyOf(s.length(), s.toString().length()) <= 0;\n    }\n    \n    @AfterTemplate\n    boolean after(String s) {\n        return s.isEmpty();\n    }\n}\n```\n.";
+        }
+
+        @Override
+        public TreeVisitor<?, ExecutionContext> getVisitor() {
+            JavaVisitor<ExecutionContext> javaVisitor = new AbstractRefasterJavaVisitor() {
+                JavaTemplate before$0;
+                JavaTemplate before$1;
+                JavaTemplate after;
+
+                @Override
+                public J visitBinary(J.Binary elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
+                    if (before$0 == null) {
+                        before$0 = JavaTemplate.builder("#{s:any(java.lang.String)}.length() <= 0").build();
+                    }
+                    if ((matcher = before$0.matcher(getCursor())).find()) {
+                        if (after == null) {
+                            after = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                        );
+                    }
+                    if (before$1 == null) {
+                        before$1 = JavaTemplate.builder("#{s:any(java.lang.String)}.toString().length() <= 0").build();
+                    }
+                    if ((matcher = before$1.matcher(getCursor())).find()) {
+                        if (after == null) {
+                            after = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                        );
+                    }
+                    return super.visitBinary(elem, ctx);
+                }
+
+            };
+            return Preconditions.check(
+                    Preconditions.and(
+                            new UsesMethod<>(STRING_LENGTH),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -150,6 +234,9 @@ public class RefasterAnyOfRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class EmptyListRecipe extends Recipe {
+
+        private static final MethodMatcher COLLECTIONS_EMPTY_LIST = new MethodMatcher("java.util.Collections emptyList(..)", true);
+        private static final MethodMatcher NEW_LINKED_LIST = new MethodMatcher("java.util.LinkedList <init>(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -178,39 +265,24 @@ public class RefasterAnyOfRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before$0 == null) {
-                        before$0 = JavaTemplate.builder("new java.util.LinkedList()")
-                                .bindType("java.util.List").build();
-                    }
-                    if ((matcher = before$0.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.LinkedList");
-                        if (after == null) {
-                            after = JavaTemplate.builder("new java.util.ArrayList()")
+                    if (COLLECTIONS_EMPTY_LIST.matches(elem)) {
+                        if (before$1 == null) {
+                            before$1 = JavaTemplate.builder("java.util.Collections.emptyList()")
                                     .bindType("java.util.List").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace()),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (before$1 == null) {
-                        before$1 = JavaTemplate.builder("java.util.Collections.emptyList()")
-                                .bindType("java.util.List").build();
-                    }
-                    if ((matcher = before$1.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.Collections");
-                        if (after == null) {
-                            after = JavaTemplate.builder("new java.util.ArrayList()")
-                                    .bindType("java.util.List").build();
+                        if ((matcher = before$1.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.Collections");
+                            if (after == null) {
+                                after = JavaTemplate.builder("new java.util.ArrayList()")
+                                        .bindType("java.util.List").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace()),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace()),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -218,39 +290,24 @@ public class RefasterAnyOfRecipes extends Recipe {
                 @Override
                 public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before$0 == null) {
-                        before$0 = JavaTemplate.builder("new java.util.LinkedList()")
-                                .bindType("java.util.List").build();
-                    }
-                    if ((matcher = before$0.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.LinkedList");
-                        if (after == null) {
-                            after = JavaTemplate.builder("new java.util.ArrayList()")
+                    if (NEW_LINKED_LIST.matches(elem)) {
+                        if (before$0 == null) {
+                            before$0 = JavaTemplate.builder("new java.util.LinkedList()")
                                     .bindType("java.util.List").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace()),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
-                    }
-                    if (before$1 == null) {
-                        before$1 = JavaTemplate.builder("java.util.Collections.emptyList()")
-                                .bindType("java.util.List").build();
-                    }
-                    if ((matcher = before$1.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.Collections");
-                        if (after == null) {
-                            after = JavaTemplate.builder("new java.util.ArrayList()")
-                                    .bindType("java.util.List").build();
+                        if ((matcher = before$0.matcher(getCursor())).find()) {
+                            maybeRemoveImport("java.util.LinkedList");
+                            if (after == null) {
+                                after = JavaTemplate.builder("new java.util.ArrayList()")
+                                        .bindType("java.util.List").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace()),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace()),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
                     }
                     return super.visitNewClass(elem, ctx);
                 }
@@ -264,11 +321,11 @@ public class RefasterAnyOfRecipes extends Recipe {
                             Preconditions.or(
                                     Preconditions.and(
                                             new UsesType<>("java.util.Collections", true),
-                                            new UsesMethod<>("java.util.Collections emptyList(..)", true)
+                                            new UsesMethod<>(COLLECTIONS_EMPTY_LIST)
                                     ),
                                     Preconditions.and(
                                             new UsesType<>("java.util.LinkedList", true),
-                                            new UsesMethod<>("java.util.LinkedList <init>(..)", true)
+                                            new UsesMethod<>(NEW_LINKED_LIST)
                                     )
                             )
                     ),
@@ -283,6 +340,9 @@ public class RefasterAnyOfRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class NewStringFromCharArraySubSequenceRecipe extends Recipe {
+
+        private static final MethodMatcher STRING_COPY_VALUE_OF = new MethodMatcher("java.lang.String copyValueOf(..)", true);
+        private static final MethodMatcher STRING_VALUE_OF = new MethodMatcher("java.lang.String valueOf(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -311,37 +371,41 @@ public class RefasterAnyOfRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before$0 == null) {
-                        before$0 = JavaTemplate.builder("String.valueOf(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
-                                .bindType("java.lang.String").build();
-                    }
-                    if ((matcher = before$0.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("new String(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
+                    if (STRING_VALUE_OF.matches(elem)) {
+                        if (before$0 == null) {
+                            before$0 = JavaTemplate.builder("String.valueOf(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
                                     .bindType("java.lang.String").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1), matcher.parameter(2)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before$0.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("new String(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
+                                        .bindType("java.lang.String").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1), matcher.parameter(2)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
-                    if (before$1 == null) {
-                        before$1 = JavaTemplate.builder("String.copyValueOf(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
-                                .bindType("java.lang.String").build();
-                    }
-                    if ((matcher = before$1.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("new String(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
+                    if (STRING_COPY_VALUE_OF.matches(elem)) {
+                        if (before$1 == null) {
+                            before$1 = JavaTemplate.builder("String.copyValueOf(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
                                     .bindType("java.lang.String").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1), matcher.parameter(2)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before$1.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("new String(#{data:any(char[])}, #{offset:any(int)}, #{count:any(int)})")
+                                        .bindType("java.lang.String").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1), matcher.parameter(2)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -352,8 +416,8 @@ public class RefasterAnyOfRecipes extends Recipe {
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true)),
                             Preconditions.or(
-                                    new UsesMethod<>("java.lang.String copyValueOf(..)", true),
-                                    new UsesMethod<>("java.lang.String valueOf(..)", true)
+                                    new UsesMethod<>(STRING_COPY_VALUE_OF),
+                                    new UsesMethod<>(STRING_VALUE_OF)
                             )
                     ),
                     javaVisitor
@@ -367,6 +431,11 @@ public class RefasterAnyOfRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class ChangeOrderParametersRecipe extends Recipe {
+
+        private static final MethodMatcher DURATION_BETWEEN = new MethodMatcher("java.time.Duration between(..)", true);
+        private static final MethodMatcher DURATION_OF_SECONDS = new MethodMatcher("java.time.Duration ofSeconds(..)", true);
+        private static final MethodMatcher OFFSET_DATE_TIME_TO_EPOCH_SECOND = new MethodMatcher("java.time.OffsetDateTime toEpochSecond(..)", true);
+        private static final MethodMatcher OFFSET_DATE_TIME_TO_INSTANT = new MethodMatcher("java.time.OffsetDateTime toInstant(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -395,37 +464,41 @@ public class RefasterAnyOfRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before$0 == null) {
-                        before$0 = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}.toInstant(), #{b:any(java.time.OffsetDateTime)}.toInstant())")
-                                .bindType("java.time.Duration").build();
-                    }
-                    if ((matcher = before$0.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}, #{b:any(java.time.OffsetDateTime)})")
+                    if (DURATION_BETWEEN.matches(elem)) {
+                        if (before$0 == null) {
+                            before$0 = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}.toInstant(), #{b:any(java.time.OffsetDateTime)}.toInstant())")
                                     .bindType("java.time.Duration").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before$0.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}, #{b:any(java.time.OffsetDateTime)})")
+                                        .bindType("java.time.Duration").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
-                    if (before$1 == null) {
-                        before$1 = JavaTemplate.builder("java.time.Duration.ofSeconds(#{b:any(java.time.OffsetDateTime)}.toEpochSecond() - #{a:any(java.time.OffsetDateTime)}.toEpochSecond())")
-                                .bindType("java.time.Duration").build();
-                    }
-                    if ((matcher = before$1.matcher(getCursor())).find()) {
-                        if (after == null) {
-                            after = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}, #{b:any(java.time.OffsetDateTime)})")
+                    if (DURATION_OF_SECONDS.matches(elem)) {
+                        if (before$1 == null) {
+                            before$1 = JavaTemplate.builder("java.time.Duration.ofSeconds(#{b:any(java.time.OffsetDateTime)}.toEpochSecond() - #{a:any(java.time.OffsetDateTime)}.toEpochSecond())")
                                     .bindType("java.time.Duration").build();
                         }
-                        return embed(
-                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(1), matcher.parameter(0)),
-                                getCursor(),
-                                ctx,
-                                SHORTEN_NAMES
-                        );
+                        if ((matcher = before$1.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("java.time.Duration.between(#{a:any(java.time.OffsetDateTime)}, #{b:any(java.time.OffsetDateTime)})")
+                                        .bindType("java.time.Duration").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(1), matcher.parameter(0)),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -439,12 +512,12 @@ public class RefasterAnyOfRecipes extends Recipe {
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true)),
                             Preconditions.or(
                                     Preconditions.and(
-                                            new UsesMethod<>("java.time.Duration between(..)", true),
-                                            new UsesMethod<>("java.time.OffsetDateTime toInstant(..)", true)
+                                            new UsesMethod<>(DURATION_BETWEEN),
+                                            new UsesMethod<>(OFFSET_DATE_TIME_TO_INSTANT)
                                     ),
                                     Preconditions.and(
-                                            new UsesMethod<>("java.time.Duration ofSeconds(..)", true),
-                                            new UsesMethod<>("java.time.OffsetDateTime toEpochSecond(..)", true)
+                                            new UsesMethod<>(DURATION_OF_SECONDS),
+                                            new UsesMethod<>(OFFSET_DATE_TIME_TO_EPOCH_SECOND)
                                     )
                             )
                     ),

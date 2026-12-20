@@ -56,6 +56,7 @@ class RecipeWriter {
     private final JavacProcessingEnvironment processingEnv;
     private final JCTree.JCCompilationUnit cu;
     private boolean anySearchRecipe;
+    private boolean anyMethodMatcher;
 
     private final Map<TemplateDescriptor, Set<String>> imports = new HashMap<>();
     private final Map<TemplateDescriptor, Set<String>> staticImports = new HashMap<>();
@@ -197,6 +198,7 @@ class RecipeWriter {
             recipe.append("public static class ");
         }
         recipe.append(recipeName).append(" extends Recipe {\n\n");
+        int constantsPosition = recipe.length();
         recipe.append("    /**\n");
         recipe.append("     * Instantiates a new instance.\n");
         recipe.append("     */\n");
@@ -208,9 +210,10 @@ class RecipeWriter {
         recipe.append("    @Override\n");
         recipe.append("    public TreeVisitor<?, ExecutionContext> getVisitor() {\n");
 
-        String javaVisitor = newAbstractRefasterJavaVisitor(beforeTemplates, descriptor);
+        MethodMatcherConstants methodMatchers = new MethodMatcherConstants();
+        String javaVisitor = newAbstractRefasterJavaVisitor(beforeTemplates, descriptor, methodMatchers);
 
-        Precondition preconditions = generatePreconditions(descriptor.beforeTemplates);
+        Precondition preconditions = generatePreconditions(descriptor.beforeTemplates, methodMatchers);
         Precondition allPreconditions;
         if (preconditions == null) {
             allPreconditions = new Precondition.And(NOT_REFASTER_TEMPLATE, NOT_SEMANTICS);
@@ -228,6 +231,10 @@ class RecipeWriter {
         recipe.append("        );\n");
         recipe.append("    }\n");
         recipe.append("}\n");
+        if (!methodMatchers.isEmpty()) {
+            anyMethodMatcher = true;
+            recipe.insert(constantsPosition, methodMatchers.declarations());
+        }
         return recipe.toString();
     }
 
@@ -303,6 +310,9 @@ class RecipeWriter {
         out.write("import org.openrewrite.java.JavaParser;\n");
         out.write("import org.openrewrite.java.JavaTemplate;\n");
         out.write("import org.openrewrite.java.JavaVisitor;\n");
+        if (anyMethodMatcher) {
+            out.write("import org.openrewrite.java.MethodMatcher;\n");
+        }
         out.write("import org.openrewrite.java.search.*;\n");
         out.write("import org.openrewrite.java.template.Primitive;\n");
         out.write("import org.openrewrite.java.template.function.*;\n");
@@ -321,7 +331,7 @@ class RecipeWriter {
         out.write("\n");
     }
 
-    private String newAbstractRefasterJavaVisitor(Map<String, TemplateDescriptor> beforeTemplates, RuleDescriptor descriptor) {
+    private String newAbstractRefasterJavaVisitor(Map<String, TemplateDescriptor> beforeTemplates, RuleDescriptor descriptor, MethodMatcherConstants methodMatchers) {
         StringBuilder visitor = new StringBuilder();
         visitor.append("new AbstractRefasterJavaVisitor() {\n");
 
@@ -347,12 +357,12 @@ class RecipeWriter {
             }
         }
         templatesByLstType.forEach((lstType, typeBeforeTemplates) ->
-                visitor.append(generateVisitMethod(typeBeforeTemplates, descriptor, lstType)));
+                visitor.append(generateVisitMethod(typeBeforeTemplates, descriptor, lstType, methodMatchers)));
         visitor.append("        }");
         return visitor.toString();
     }
 
-    private String generateVisitMethod(Map<String, TemplateDescriptor> beforeTemplates, RuleDescriptor descriptor, String lstType) {
+    private String generateVisitMethod(Map<String, TemplateDescriptor> beforeTemplates, RuleDescriptor descriptor, String lstType, MethodMatcherConstants methodMatchers) {
         StringBuilder visitMethod = new StringBuilder();
         String methodSuffix = lstType.startsWith("J.") ? lstType.substring(2) : lstType;
         visitMethod.append("            @Override\n");
@@ -368,7 +378,7 @@ class RecipeWriter {
         visitMethod.append(generateTypeAssignabilityGuard(beforeTemplates, descriptor, methodSuffix));
 
         for (Map.Entry<String, TemplateDescriptor> entry : beforeTemplates.entrySet()) {
-            visitMethod.append(generateTemplateMatchBlock(entry.getKey(), entry.getValue(), descriptor, methodSuffix));
+            visitMethod.append(generateTemplateMatchBlock(entry.getKey(), entry.getValue(), descriptor, lstType, methodMatchers));
         }
         visitMethod.append("                return super.visit").append(methodSuffix).append("(elem, ctx);\n");
         visitMethod.append("            }\n");
@@ -411,10 +421,15 @@ class RecipeWriter {
                 "                }\n";
     }
 
-    private String generateTemplateMatchBlock(String templateName, TemplateDescriptor beforeTemplate, RuleDescriptor descriptor, String methodSuffix) {
+    private String generateTemplateMatchBlock(String templateName, TemplateDescriptor beforeTemplate, RuleDescriptor descriptor, String lstType, MethodMatcherConstants methodMatchers) {
         StringBuilder block = new StringBuilder();
+        String methodSuffix = lstType.startsWith("J.") ? lstType.substring(2) : lstType;
         int arity = beforeTemplate.getArity();
         for (int i = 0; i < arity; i++) {
+            if (!beforeTemplate.getTypes(i).contains(lstType)) {
+                continue;
+            }
+            int variantStart = block.length();
             String variableName = templateName + (arity > 1 ? "$" + i : "");
             block
                     .append("                if (").append(variableName).append(" == null) {\n")
@@ -452,8 +467,41 @@ class RecipeWriter {
                 block.append(generateAfterApplication(beforeTemplate, descriptor.afterTemplate, i, beforeParameters));
             }
             block.append("                }\n");
+            String guard = "MethodInvocation".equals(methodSuffix) || "NewClass".equals(methodSuffix) ?
+                    methodMatcherGuard(beforeTemplate, i, methodMatchers) : null;
+            if (guard != null) {
+                String variant = block.substring(variantStart, block.length() - 1);
+                block.setLength(variantStart);
+                block.append("                if (").append(guard).append(") {\n")
+                        .append(indent(variant, 4)).append("\n")
+                        .append("                }\n");
+            }
         }
         return block.toString();
+    }
+
+    // The template matcher applies the template to every candidate, so reject what it would reject before calling it
+    private static @Nullable String methodMatcherGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
+        Symbol method = rootInvokedMethod(template, variant);
+        if (!(method instanceof Symbol.MethodSymbol) ||
+                method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.")) {
+            return null;
+        }
+        return methodMatchers.constantFor((Symbol.MethodSymbol) method) + ".matches(elem)";
+    }
+
+    private static @Nullable Symbol rootInvokedMethod(TemplateDescriptor template, int variant) {
+        if (template.method.body.stats.size() != 1) {
+            return null;
+        }
+        JCTree root = template.root(variant);
+        if (root instanceof JCTree.JCExpression) {
+            root = TreeInfo.skipParens((JCTree.JCExpression) root);
+        }
+        if (root instanceof JCTree.JCMethodInvocation) {
+            return TreeInfo.symbol(((JCTree.JCMethodInvocation) root).meth);
+        }
+        return root instanceof JCTree.JCNewClass ? ((JCTree.JCNewClass) root).constructor : null;
     }
 
     private static String generateReferenceComparisonGuard(TemplateDescriptor beforeTemplate, int arity, Map<Name, Integer> beforeParameters, String methodSuffix) {
@@ -741,7 +789,7 @@ class RecipeWriter {
     }
 
     /* Generate the minimal precondition that would allow to match each before template individually. */
-    private static @Nullable Precondition generatePreconditions(List<TemplateDescriptor> beforeTemplates) {
+    private static @Nullable Precondition generatePreconditions(List<TemplateDescriptor> beforeTemplates, MethodMatcherConstants methodMatchers) {
         Set<Set<Precondition>> preconditions = new HashSet<>();
         for (TemplateDescriptor beforeTemplate : beforeTemplates) {
             int arity = beforeTemplate.getArity();
@@ -758,9 +806,7 @@ class RecipeWriter {
                     if (method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.")) {
                         continue;
                     }
-                    String methodName = method.name.toString();
-                    usesVisitors.add(new Precondition.Rule(String.format("new UsesMethod<>(\"%s %s(..)\", true)",
-                            method.owner.getQualifiedName().toString(), methodName)));
+                    usesVisitors.add(new Precondition.Rule("new UsesMethod<>(" + methodMatchers.constantFor(method) + ")"));
                 }
 
                 if (!usesVisitors.isEmpty()) {

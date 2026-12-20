@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -72,6 +73,8 @@ public class EmptyAfterMethodRecipes extends Recipe {
     @NullMarked
     public static class StringLengthZeroRecipe extends Recipe {
 
+        private static final MethodMatcher STRING_LENGTH = new MethodMatcher("java.lang.String length(..)", true);
+
         /**
          * Instantiates a new instance.
          */
@@ -108,7 +111,7 @@ public class EmptyAfterMethodRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.lang.String length(..)", true),
+                            new UsesMethod<>(STRING_LENGTH),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),
@@ -123,6 +126,8 @@ public class EmptyAfterMethodRecipes extends Recipe {
     @SuppressWarnings("all")
     @NullMarked
     public static class MethodInvocationRecipe extends Recipe {
+
+        private static final MethodMatcher PRINT_STREAM_PRINTLN = new MethodMatcher("java.io.PrintStream println(..)", true);
 
         /**
          * Instantiates a new instance.
@@ -148,11 +153,13 @@ public class EmptyAfterMethodRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (before == null) {
-                        before = JavaTemplate.builder("System.out.println(#{s:any(java.lang.String)});").build();
-                    }
-                    if ((matcher = before.matcher(getCursor())).find()) {
-                        return null;
+                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("System.out.println(#{s:any(java.lang.String)});").build();
+                        }
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            return null;
+                        }
                     }
                     return super.visitMethodInvocation(elem, ctx);
                 }
@@ -160,7 +167,7 @@ public class EmptyAfterMethodRecipes extends Recipe {
             };
             return Preconditions.check(
                     Preconditions.and(
-                            new UsesMethod<>("java.io.PrintStream println(..)", true),
+                            new UsesMethod<>(PRINT_STREAM_PRINTLN),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

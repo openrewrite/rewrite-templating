@@ -23,6 +23,7 @@ import org.openrewrite.TreeVisitor;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;
 import org.openrewrite.java.JavaVisitor;
+import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.*;
 import org.openrewrite.java.template.Primitive;
 import org.openrewrite.java.template.function.*;
@@ -41,6 +42,10 @@ import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor
 @NullMarked
 @Generated("org.openrewrite.java.template.processor.RefasterTemplateProcessor")
 public class MultimapGetRecipe extends Recipe {
+
+    private static final MethodMatcher COLLECTION_CONTAINS = new MethodMatcher("java.util.Collection contains(..)", true);
+    private static final MethodMatcher MAP_KEY_SET = new MethodMatcher("java.util.Map keySet(..)", true);
+    private static final MethodMatcher MAP_VALUES = new MethodMatcher("java.util.Map values(..)", true);
 
     /**
      * Instantiates a new instance.
@@ -69,37 +74,41 @@ public class MultimapGetRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (before$0 == null) {
-                    before$0 = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.keySet().contains(#{key:any(K)})")
-                            .genericTypes("K", "V").build();
-                }
-                if ((matcher = before$0.matcher(getCursor())).find()) {
-                    if (after == null) {
-                        after = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.containsKey(#{key:any(K)})")
+                if (COLLECTION_CONTAINS.matches(elem)) {
+                    if (before$0 == null) {
+                        before$0 = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.keySet().contains(#{key:any(K)})")
                                 .genericTypes("K", "V").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                    );
+                    if ((matcher = before$0.matcher(getCursor())).find()) {
+                        if (after == null) {
+                            after = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.containsKey(#{key:any(K)})")
+                                    .genericTypes("K", "V").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                        );
+                    }
                 }
-                if (before$1 == null) {
-                    before$1 = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.values().contains(#{key:any(K)})")
-                            .genericTypes("K", "V").build();
-                }
-                if ((matcher = before$1.matcher(getCursor())).find()) {
-                    if (after == null) {
-                        after = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.containsKey(#{key:any(K)})")
+                if (COLLECTION_CONTAINS.matches(elem)) {
+                    if (before$1 == null) {
+                        before$1 = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.values().contains(#{key:any(K)})")
                                 .genericTypes("K", "V").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                    );
+                    if ((matcher = before$1.matcher(getCursor())).find()) {
+                        if (after == null) {
+                            after = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.containsKey(#{key:any(K)})")
+                                    .genericTypes("K", "V").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                        );
+                    }
                 }
                 return super.visitMethodInvocation(elem, ctx);
             }
@@ -108,12 +117,12 @@ public class MultimapGetRecipe extends Recipe {
         return Preconditions.check(
                 Preconditions.and(
                         new UsesType<>("java.util.Map", true),
-                        new UsesMethod<>("java.util.Collection contains(..)", true),
+                        new UsesMethod<>(COLLECTION_CONTAINS),
                         Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                         Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true)),
                         Preconditions.or(
-                                new UsesMethod<>("java.util.Map keySet(..)", true),
-                                new UsesMethod<>("java.util.Map values(..)", true)
+                                new UsesMethod<>(MAP_KEY_SET),
+                                new UsesMethod<>(MAP_VALUES)
                         )
                 ),
                 javaVisitor

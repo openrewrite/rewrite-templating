@@ -271,7 +271,6 @@ public class RefasterAnyOfRecipes extends Recipe {
                                     .bindType("java.util.List").build();
                         }
                         if ((matcher = before$1.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.Collections");
                             if (after == null) {
                                 after = JavaTemplate.builder("new java.util.ArrayList()")
                                         .bindType("java.util.List").build();
@@ -296,7 +295,6 @@ public class RefasterAnyOfRecipes extends Recipe {
                                     .bindType("java.util.List").build();
                         }
                         if ((matcher = before$0.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.LinkedList");
                             if (after == null) {
                                 after = JavaTemplate.builder("new java.util.ArrayList()")
                                         .bindType("java.util.List").build();

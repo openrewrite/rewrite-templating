@@ -294,10 +294,6 @@ class TemplateDescriptor {
         return getImports(i).stream().filter(Symbol.ClassSymbol.class::isInstance).map(Symbol.ClassSymbol.class::cast).collect(toList());
     }
 
-    public Collection<Symbol> usedMembers(int i) {
-        return getImports(i).stream().filter(sym -> sym instanceof Symbol.VarSymbol || sym instanceof Symbol.MethodSymbol).collect(toList());
-    }
-
     private Collection<Symbol> getImports(int i) {
         if (getArity() == 1) {
             return ImportDetector.imports(method);

@@ -103,6 +103,7 @@ public class EmptyAfterMethodRecipes extends Recipe {
                         before = JavaTemplate.builder("#{s:any(java.lang.String)}.length() == 0").build();
                     }
                     if ((matcher = before.matcher(getCursor())).find()) {
+                        maybeRemoveImportsNoLongerReferenced(elem, null);
                         return null;
                     }
                     return super.visitBinary(elem, ctx);
@@ -158,6 +159,7 @@ public class EmptyAfterMethodRecipes extends Recipe {
                             before = JavaTemplate.builder("System.out.println(#{s:any(java.lang.String)});").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            maybeRemoveImportsNoLongerReferenced(elem, null);
                             return null;
                         }
                     }

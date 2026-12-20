@@ -109,7 +109,6 @@ public class RefasterVarargsRecipes extends Recipe {
                                     .genericTypes("T").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.stream.Stream");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Arrays.asList(#{value:anyArray(T)})")
                                         .bindType("java.util.List<T>")
@@ -185,7 +184,6 @@ public class RefasterVarargsRecipes extends Recipe {
                                     .genericTypes("S", "T extends S").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
-                            maybeRemoveImport("java.util.stream.Stream");
                             if (after == null) {
                                 after = JavaTemplate.builder("java.util.Collections.min(java.util.Arrays.asList(#{value:anyArray(T)}), #{cmp:any(java.util.Comparator<S>)})")
                                         .bindType("T")

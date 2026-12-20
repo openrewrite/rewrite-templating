@@ -79,7 +79,6 @@ public class NestedPreconditionsRecipe extends Recipe {
                                 .bindType("java.util.Map").build();
                     }
                     if ((matcher = hashMap.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.HashMap");
                         if (after == null) {
                             after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
                                     .bindType("java.util.Map").build();
@@ -98,7 +97,6 @@ public class NestedPreconditionsRecipe extends Recipe {
                                 .bindType("java.util.Map").build();
                     }
                     if ((matcher = linkedHashMap.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.util.LinkedHashMap");
                         if (after == null) {
                             after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
                                     .bindType("java.util.Map").build();

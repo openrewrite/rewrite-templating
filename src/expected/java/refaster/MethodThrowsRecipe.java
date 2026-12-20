@@ -76,7 +76,6 @@ public class MethodThrowsRecipe extends Recipe {
                         before = JavaTemplate.builder("java.nio.file.Files.readAllLines(#{path:any(java.nio.file.Path)}, java.nio.charset.StandardCharsets.UTF_8);").build();
                     }
                     if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.nio.charset.StandardCharsets");
                         if (after == null) {
                             after = JavaTemplate.builder("java.nio.file.Files.readAllLines(#{path:any(java.nio.file.Path)});").build();
                         }

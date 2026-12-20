@@ -78,7 +78,6 @@ public class NewBufferedWriterRecipe extends Recipe {
                                 .bindType("java.io.BufferedWriter").build();
                     }
                     if ((matcher = before.matcher(getCursor())).find()) {
-                        maybeRemoveImport("java.io.FileWriter");
                         if (after == null) {
                             after = JavaTemplate.builder("java.nio.file.Files.newBufferedWriter(new java.io.File(#{f:any(java.lang.String)}).toPath(), #{b:any(java.lang.Boolean)} ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.CREATE)")
                                     .bindType("java.io.BufferedWriter").build();

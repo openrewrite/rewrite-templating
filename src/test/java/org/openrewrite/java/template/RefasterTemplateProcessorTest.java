@@ -66,6 +66,7 @@ class RefasterTemplateProcessorTest {
       "NewBufferedWriter",
       "OrElseGetGet",
       "ParameterOrder",
+      "RemoveCharsetFromGetBytes",
       "SimplifyBooleans",
       "StringArrays",
       "StringIsEmptyPredicate",

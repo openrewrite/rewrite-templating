@@ -83,4 +83,16 @@ public class MethodInvocationGuards {
             return String.valueOf(o);
         }
     }
+
+    public static class EmptyStringBuilder {
+        @BeforeTemplate
+        StringBuilder before() {
+            return new StringBuilder("");
+        }
+
+        @AfterTemplate
+        StringBuilder after() {
+            return new StringBuilder();
+        }
+    }
 }

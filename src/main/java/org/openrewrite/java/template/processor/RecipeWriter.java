@@ -379,7 +379,7 @@ class RecipeWriter {
         visitMethod.append(generateTypeAssignabilityGuard(beforeTemplates, descriptor, methodSuffix));
 
         for (Map.Entry<String, TemplateDescriptor> entry : beforeTemplates.entrySet()) {
-            visitMethod.append(generateTemplateMatchBlock(entry.getKey(), entry.getValue(), descriptor, methodSuffix, methodMatchers));
+            visitMethod.append(generateTemplateMatchBlock(entry.getKey(), entry.getValue(), descriptor, lstType, methodMatchers));
         }
         visitMethod.append("                return super.visit").append(methodSuffix).append("(elem, ctx);\n");
         visitMethod.append("            }\n");
@@ -422,10 +422,14 @@ class RecipeWriter {
                 "                }\n";
     }
 
-    private String generateTemplateMatchBlock(String templateName, TemplateDescriptor beforeTemplate, RuleDescriptor descriptor, String methodSuffix, MethodMatcherConstants methodMatchers) {
+    private String generateTemplateMatchBlock(String templateName, TemplateDescriptor beforeTemplate, RuleDescriptor descriptor, String lstType, MethodMatcherConstants methodMatchers) {
         StringBuilder block = new StringBuilder();
+        String methodSuffix = lstType.startsWith("J.") ? lstType.substring(2) : lstType;
         int arity = beforeTemplate.getArity();
         for (int i = 0; i < arity; i++) {
+            if (!beforeTemplate.getTypes(i).contains(lstType)) {
+                continue;
+            }
             int variantStart = block.length();
             String variableName = templateName + (arity > 1 ? "$" + i : "");
             block
@@ -464,7 +468,8 @@ class RecipeWriter {
                 block.append(generateAfterApplication(beforeTemplate, descriptor.afterTemplate, i, beforeParameters));
             }
             block.append("                }\n");
-            String guard = "MethodInvocation".equals(methodSuffix) ? methodInvocationGuard(beforeTemplate, i, methodMatchers) : null;
+            String guard = "MethodInvocation".equals(methodSuffix) || "NewClass".equals(methodSuffix) ?
+                    methodMatcherGuard(beforeTemplate, i, methodMatchers) : null;
             if (guard != null) {
                 String variant = block.substring(variantStart, block.length() - 1);
                 block.setLength(variantStart);
@@ -477,22 +482,22 @@ class RecipeWriter {
     }
 
     // The template matcher applies the template to every candidate, so reject what it would reject before calling it
-    private @Nullable String methodInvocationGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
-        JCTree.JCMethodInvocation call = rootMethodInvocation(template, variant);
-        if (call == null) {
-            return null;
-        }
-        Symbol method = TreeInfo.symbol(call.meth);
+    private @Nullable String methodMatcherGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
+        JCTree invocation = rootInvocation(template, variant);
+        Symbol method = invocation instanceof JCTree.JCMethodInvocation ?
+                TreeInfo.symbol(((JCTree.JCMethodInvocation) invocation).meth) :
+                invocation instanceof JCTree.JCNewClass ? ((JCTree.JCNewClass) invocation).constructor : null;
         if (!(method instanceof Symbol.MethodSymbol) ||
                 method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.")) {
             return null;
         }
+        com.sun.tools.javac.util.List<JCTree.JCExpression> args = TreeInfo.args(invocation);
         StringBuilder guard = new StringBuilder(methodMatchers.constantFor((Symbol.MethodSymbol) method)).append(".matches(elem)");
         if ((method.flags() & Flags.VARARGS) == 0) {
-            guard.append(" && hasArgumentCount(elem, ").append(call.args.size()).append(")");
+            guard.append(" && hasArgumentCount(elem, ").append(args.size()).append(")");
         }
-        for (int i = 0; i < call.args.size(); i++) {
-            String literal = exactLiteral(TreeInfo.skipParens(call.args.get(i)));
+        for (int i = 0; i < args.size(); i++) {
+            String literal = exactLiteral(TreeInfo.skipParens(args.get(i)));
             if (literal != null) {
                 guard.append(" && hasLiteralArgument(elem, ").append(i).append(", ").append(literal).append(")");
             }
@@ -518,16 +523,15 @@ class RecipeWriter {
         }
     }
 
-    private static JCTree.@Nullable JCMethodInvocation rootMethodInvocation(TemplateDescriptor template, int variant) {
-        JCTree.JCExpression expression = getReturnExpression(template.method);
-        if (template.method.body.stats.size() != 1 || expression == null) {
+    private static @Nullable JCTree rootInvocation(TemplateDescriptor template, int variant) {
+        if (template.method.body.stats.size() != 1) {
             return null;
         }
-        expression = TreeInfo.skipParens(expression);
-        if (expression instanceof JCTree.JCMethodInvocation && isAnyOfCall((JCTree.JCMethodInvocation) expression)) {
-            expression = TreeInfo.skipParens(((JCTree.JCMethodInvocation) expression).args.get(variant));
+        JCTree root = template.root(variant);
+        if (root instanceof JCTree.JCExpression) {
+            root = TreeInfo.skipParens((JCTree.JCExpression) root);
         }
-        return expression instanceof JCTree.JCMethodInvocation ? (JCTree.JCMethodInvocation) expression : null;
+        return root instanceof JCTree.JCMethodInvocation || root instanceof JCTree.JCNewClass ? root : null;
     }
 
     private static String generateReferenceComparisonGuard(TemplateDescriptor beforeTemplate, int arity, Map<Name, Integer> beforeParameters, String methodSuffix) {

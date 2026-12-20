@@ -72,22 +72,24 @@ public class NewBufferedWriterRecipe extends Recipe {
             @Override
             public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (before == null) {
-                    before = JavaTemplate.builder("new java.io.BufferedWriter(new java.io.FileWriter(#{f:any(java.lang.String)}, #{b:any(java.lang.Boolean)}))")
-                            .bindType("java.io.BufferedWriter").build();
-                }
-                if ((matcher = before.matcher(getCursor())).find()) {
-                    maybeRemoveImport("java.io.FileWriter");
-                    if (after == null) {
-                        after = JavaTemplate.builder("java.nio.file.Files.newBufferedWriter(new java.io.File(#{f:any(java.lang.String)}).toPath(), #{b:any(java.lang.Boolean)} ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.CREATE)")
+                if (NEW_BUFFERED_WRITER.matches(elem) && hasArgumentCount(elem, 1)) {
+                    if (before == null) {
+                        before = JavaTemplate.builder("new java.io.BufferedWriter(new java.io.FileWriter(#{f:any(java.lang.String)}, #{b:any(java.lang.Boolean)}))")
                                 .bindType("java.io.BufferedWriter").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES, SIMPLIFY_BOOLEANS
-                    );
+                    if ((matcher = before.matcher(getCursor())).find()) {
+                        maybeRemoveImport("java.io.FileWriter");
+                        if (after == null) {
+                            after = JavaTemplate.builder("java.nio.file.Files.newBufferedWriter(new java.io.File(#{f:any(java.lang.String)}).toPath(), #{b:any(java.lang.Boolean)} ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.CREATE)")
+                                    .bindType("java.io.BufferedWriter").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES, SIMPLIFY_BOOLEANS
+                        );
+                    }
                 }
                 return super.visitNewClass(elem, ctx);
             }

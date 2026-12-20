@@ -65,7 +65,8 @@ public class MethodInvocationGuardsRecipes extends Recipe {
                 new EqualsNullRecipe(),
                 new IndexOfCharRecipe(),
                 new SplitOnPipeRecipe(),
-                new FormatSingleStringRecipe()
+                new FormatSingleStringRecipe(),
+                new EmptyStringBuilderRecipe()
         );
     }
 
@@ -414,6 +415,74 @@ public class MethodInvocationGuardsRecipes extends Recipe {
             return Preconditions.check(
                     Preconditions.and(
                             new UsesMethod<>(STRING_FORMAT),
+                            Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
+                            Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
+                    ),
+                    javaVisitor
+            );
+        }
+    }
+
+    /**
+     * OpenRewrite recipe created for Refaster template {@code MethodInvocationGuards.EmptyStringBuilder}.
+     */
+    @SuppressWarnings("all")
+    @NullMarked
+    public static class EmptyStringBuilderRecipe extends Recipe {
+
+        private static final MethodMatcher NEW_STRING_BUILDER = new MethodMatcher("java.lang.StringBuilder <init>(..)", true);
+
+        /**
+         * Instantiates a new instance.
+         */
+        public EmptyStringBuilderRecipe() {}
+
+        @Override
+        public String getDisplayName() {
+            //language=markdown
+            return "Refaster template `MethodInvocationGuards.EmptyStringBuilder`";
+        }
+
+        @Override
+        public String getDescription() {
+            //language=markdown
+            return "Recipe created for the following Refaster template:\n```java\npublic static class EmptyStringBuilder {\n    \n    @BeforeTemplate\n    StringBuilder before() {\n        return new StringBuilder(\"\");\n    }\n    \n    @AfterTemplate\n    StringBuilder after() {\n        return new StringBuilder();\n    }\n}\n```\n.";
+        }
+
+        @Override
+        public TreeVisitor<?, ExecutionContext> getVisitor() {
+            JavaVisitor<ExecutionContext> javaVisitor = new AbstractRefasterJavaVisitor() {
+                JavaTemplate before;
+                JavaTemplate after;
+
+                @Override
+                public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
+                    JavaTemplate.Matcher matcher;
+                    if (NEW_STRING_BUILDER.matches(elem) && hasArgumentCount(elem, 1) && hasLiteralArgument(elem, 0, "")) {
+                        if (before == null) {
+                            before = JavaTemplate.builder("new StringBuilder(\"\")")
+                                    .bindType("java.lang.StringBuilder").build();
+                        }
+                        if ((matcher = before.matcher(getCursor())).find()) {
+                            if (after == null) {
+                                after = JavaTemplate.builder("new StringBuilder()")
+                                        .bindType("java.lang.StringBuilder").build();
+                            }
+                            return embed(
+                                    after.apply(getCursor(), elem.getCoordinates().replace()),
+                                    getCursor(),
+                                    ctx,
+                                    SHORTEN_NAMES
+                            );
+                        }
+                    }
+                    return super.visitNewClass(elem, ctx);
+                }
+
+            };
+            return Preconditions.check(
+                    Preconditions.and(
+                            new UsesMethod<>(NEW_STRING_BUILDER),
                             Preconditions.not(new UsesType<>("com.google.errorprone.refaster.annotation.BeforeTemplate", true)),
                             Preconditions.not(new UsesType<>("org.openrewrite.java.template.Semantics", true))
                     ),

@@ -28,6 +28,7 @@ import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.MethodCall;
 import org.openrewrite.java.tree.TypeUtils;
 
 import java.util.EnumSet;
@@ -40,13 +41,13 @@ import static org.openrewrite.java.MethodMatcher.methodPattern;
 @SuppressWarnings("unused")
 public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionContext> {
 
-    protected static boolean hasArgumentCount(J.MethodInvocation call, int count) {
+    protected static boolean hasArgumentCount(MethodCall call, int count) {
         List<Expression> args = call.getArguments();
         boolean noArguments = args.size() == 1 && args.get(0) instanceof J.Empty;
         return (noArguments ? 0 : args.size()) == count;
     }
 
-    protected static boolean hasLiteralArgument(J.MethodInvocation call, int index, @Nullable Object value) {
+    protected static boolean hasLiteralArgument(MethodCall call, int index, @Nullable Object value) {
         List<Expression> args = call.getArguments();
         return index < args.size() && J.Literal.isLiteralValue(args.get(index).unwrap(), value);
     }

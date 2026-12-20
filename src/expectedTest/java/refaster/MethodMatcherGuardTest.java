@@ -73,4 +73,33 @@ class MethodMatcherGuardTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void matchesConstructorCall() {
+        rewriteRun(
+          spec -> spec.recipe(new NestedPreconditionsRecipe()),
+          java(
+            """
+              import java.util.HashMap;
+              import java.util.Map;
+
+              class A {
+                  Map test() {
+                      return new HashMap(16);
+                  }
+              }
+              """,
+            """
+              import java.util.Hashtable;
+              import java.util.Map;
+
+              class A {
+                  Map test() {
+                      return new Hashtable(16);
+                  }
+              }
+              """
+          )
+        );
+    }
 }

@@ -73,39 +73,43 @@ public class NestedPreconditionsRecipe extends Recipe {
             @Override
             public J visitNewClass(J.NewClass elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (hashMap == null) {
-                    hashMap = JavaTemplate.builder("new java.util.HashMap(#{size:any(int)})")
-                            .bindType("java.util.Map").build();
-                }
-                if ((matcher = hashMap.matcher(getCursor())).find()) {
-                    maybeRemoveImport("java.util.HashMap");
-                    if (after == null) {
-                        after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
+                if (NEW_HASH_MAP.matches(elem) && hasArgumentCount(elem, 1)) {
+                    if (hashMap == null) {
+                        hashMap = JavaTemplate.builder("new java.util.HashMap(#{size:any(int)})")
                                 .bindType("java.util.Map").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES
-                    );
+                    if ((matcher = hashMap.matcher(getCursor())).find()) {
+                        maybeRemoveImport("java.util.HashMap");
+                        if (after == null) {
+                            after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
+                                    .bindType("java.util.Map").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES
+                        );
+                    }
                 }
-                if (linkedHashMap == null) {
-                    linkedHashMap = JavaTemplate.builder("new java.util.LinkedHashMap(#{size:any(int)})")
-                            .bindType("java.util.Map").build();
-                }
-                if ((matcher = linkedHashMap.matcher(getCursor())).find()) {
-                    maybeRemoveImport("java.util.LinkedHashMap");
-                    if (after == null) {
-                        after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
+                if (NEW_LINKED_HASH_MAP.matches(elem) && hasArgumentCount(elem, 1)) {
+                    if (linkedHashMap == null) {
+                        linkedHashMap = JavaTemplate.builder("new java.util.LinkedHashMap(#{size:any(int)})")
                                 .bindType("java.util.Map").build();
                     }
-                    return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES
-                    );
+                    if ((matcher = linkedHashMap.matcher(getCursor())).find()) {
+                        maybeRemoveImport("java.util.LinkedHashMap");
+                        if (after == null) {
+                            after = JavaTemplate.builder("new java.util.Hashtable(#{size:any(int)})")
+                                    .bindType("java.util.Map").build();
+                        }
+                        return embed(
+                                after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                                getCursor(),
+                                ctx,
+                                SHORTEN_NAMES
+                        );
+                    }
                 }
                 return super.visitNewClass(elem, ctx);
             }

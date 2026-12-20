@@ -45,6 +45,7 @@ class MethodInvocationGuardsRecipesTest implements RewriteTest {
                       int quote = s.indexOf('"');
                       String[] parts = s.split("\\\\|");
                       String formatted = String.format("%s", o);
+                      StringBuilder sb = new StringBuilder("");
                   }
               }
               """,
@@ -60,6 +61,7 @@ class MethodInvocationGuardsRecipesTest implements RewriteTest {
                       int quote = s.indexOf("\\"");
                       String[] parts = s.split(Pattern.quote("|"));
                       String formatted = String.valueOf(o);
+                      StringBuilder sb = new StringBuilder();
                   }
               }
               """
@@ -82,6 +84,8 @@ class MethodInvocationGuardsRecipesTest implements RewriteTest {
                       int quoteFrom = s.indexOf('"', 1);
                       String[] parts = s.split("\\\\|", 2);
                       String formatted = String.format("%s", o, p);
+                      StringBuilder sb = new StringBuilder(" ");
+                      StringBuilder sized = new StringBuilder(16);
                   }
               }
               """

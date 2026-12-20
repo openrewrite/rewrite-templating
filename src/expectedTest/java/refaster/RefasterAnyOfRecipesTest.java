@@ -60,6 +60,28 @@ class RefasterAnyOfRecipesTest implements RewriteTest {
     }
 
     @Test
+    void anyOfNestedInBinary() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  boolean atMostZero(String s) {
+                      return s.length() <= 0;
+                  }
+              }
+              """,
+            """
+              class A {
+                  boolean atMostZero(String s) {
+                      return s.isEmpty();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void everyAlternativeOfDurationBetween() {
         rewriteRun(
           java(

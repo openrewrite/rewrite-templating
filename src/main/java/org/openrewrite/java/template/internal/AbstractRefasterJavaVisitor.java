@@ -40,6 +40,17 @@ import static org.openrewrite.java.MethodMatcher.methodPattern;
 @SuppressWarnings("unused")
 public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionContext> {
 
+    protected static boolean hasArgumentCount(J.MethodInvocation call, int count) {
+        List<Expression> args = call.getArguments();
+        boolean noArguments = args.size() == 1 && args.get(0) instanceof J.Empty;
+        return (noArguments ? 0 : args.size()) == count;
+    }
+
+    protected static boolean hasLiteralArgument(J.MethodInvocation call, int index, @Nullable Object value) {
+        List<Expression> args = call.getArguments();
+        return index < args.size() && J.Literal.isLiteralValue(args.get(index).unwrap(), value);
+    }
+
     /**
      * Check whether the after template's return type is assignable to the target type
      * expected by the surrounding context (e.g., receiver of a chained method call,

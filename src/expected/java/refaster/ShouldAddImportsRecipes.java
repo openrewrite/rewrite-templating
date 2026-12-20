@@ -105,7 +105,7 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (STRING_VALUE_OF.matches(elem)) {
+                    if (STRING_VALUE_OF.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("String.valueOf(#{s:any(java.lang.String)})")
                                     .bindType("java.lang.String").build();
@@ -195,7 +195,7 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (OBJECTS_EQUALS.matches(elem)) {
+                    if (OBJECTS_EQUALS.matches(elem) && hasArgumentCount(elem, 2)) {
                         if (equals == null) {
                             equals = JavaTemplate.builder("java.util.Objects.equals(#{a:any(int)}, #{b:any(int)})").build();
                         }
@@ -337,7 +337,7 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (FILE_EXISTS.matches(elem)) {
+                    if (FILE_EXISTS.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{path:any(java.nio.file.Path)}.toFile().exists()").build();
                         }
@@ -403,7 +403,7 @@ public class ShouldAddImportsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (STRING_IS_EMPTY.matches(elem)) {
+                    if (STRING_IS_EMPTY.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
                         }

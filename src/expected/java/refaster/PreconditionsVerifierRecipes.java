@@ -107,7 +107,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(double)});").build();
                         }
@@ -123,7 +123,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             );
                         }
                     }
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.lang.String)});").build();
                         }
@@ -194,7 +194,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                     if (!isAssignableToTargetType("java.lang.Object")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
-                    if (STRINGS_NULL_TO_EMPTY.matches(elem)) {
+                    if (STRINGS_NULL_TO_EMPTY.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)})")
                                     .bindType("java.lang.String")
@@ -216,7 +216,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             );
                         }
                     }
-                    if (STRING_VALUE_OF.matches(elem)) {
+                    if (STRING_VALUE_OF.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("String.valueOf(#{value:any(int)})")
                                     .bindType("java.lang.String").build();
@@ -297,7 +297,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                     if (!isAssignableToTargetType("java.lang.Object")) {
                         return super.visitMethodInvocation(elem, ctx);
                     }
-                    if (STRINGS_NULL_TO_EMPTY.matches(elem)) {
+                    if (STRINGS_NULL_TO_EMPTY.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(#{value:any(java.lang.String)})")
                                     .bindType("java.lang.String")
@@ -319,7 +319,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             );
                         }
                     }
-                    if (STRINGS_NULL_TO_EMPTY.matches(elem)) {
+                    if (STRINGS_NULL_TO_EMPTY.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("com.google.common.base.Strings.nullToEmpty(String.valueOf(#{value:any(int)}))")
                                     .bindType("java.lang.String")
@@ -393,7 +393,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(int)});").build();
                         }
@@ -409,7 +409,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             );
                         }
                     }
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
@@ -477,7 +477,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(java.lang.String)});").build();
                         }
@@ -493,7 +493,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             );
                         }
                     }
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
@@ -561,7 +561,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (mapWithGeneric == null) {
                             mapWithGeneric = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
@@ -577,7 +577,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             );
                         }
                     }
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (mapWithGenericTwo == null) {
                             mapWithGenericTwo = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }
@@ -645,7 +645,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("System.out.println(#{actual:any(java.util.List<?>)});").build();
                         }
@@ -662,7 +662,7 @@ public class PreconditionsVerifierRecipes extends Recipe {
                             );
                         }
                     }
-                    if (PRINT_STREAM_PRINTLN.matches(elem)) {
+                    if (PRINT_STREAM_PRINTLN.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before0 == null) {
                             before0 = JavaTemplate.builder("System.out.println(#{actual:any(java.util.Map<?, ?>)});").build();
                         }

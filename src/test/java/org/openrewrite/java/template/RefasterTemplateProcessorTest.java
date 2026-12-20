@@ -53,6 +53,7 @@ class RefasterTemplateProcessorTest {
     @ValueSource(strings = {
       "AppendObject",
       "AssertThatIsNull",
+      "BooleanIdentity",
       "CharacterEscapeAnnotation",
       "ClasspathFromResourcesTransitive",
       "ComplexGenerics",
@@ -105,6 +106,7 @@ class RefasterTemplateProcessorTest {
       "Generics",
       "Lambdas",
       "Matching",
+      "MethodInvocationGuards",
       "MultipleDereferences",
       "NoGuavaRefaster",
       "Parameters",

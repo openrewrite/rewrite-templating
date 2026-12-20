@@ -112,7 +112,7 @@ public class MatchingRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (STRING_IS_EMPTY.matches(elem)) {
+                    if (STRING_IS_EMPTY.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before == null) {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.substring(#{i:any(int)}).isEmpty()").build();
                         }
@@ -131,7 +131,7 @@ public class MatchingRecipes extends Recipe {
                             );
                         }
                     }
-                    if (STRING_IS_EMPTY.matches(elem)) {
+                    if (STRING_IS_EMPTY.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before2 == null) {
                             before2 = JavaTemplate.builder("#{s:any(java.lang.String)}.substring(#{i:any(int)}).isEmpty()").build();
                         }

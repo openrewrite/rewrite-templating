@@ -71,7 +71,7 @@ public class MethodThrowsRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (FILES_READ_ALL_LINES.matches(elem)) {
+                if (FILES_READ_ALL_LINES.matches(elem) && hasArgumentCount(elem, 2)) {
                     if (before == null) {
                         before = JavaTemplate.builder("java.nio.file.Files.readAllLines(#{path:any(java.nio.file.Path)}, java.nio.charset.StandardCharsets.UTF_8);").build();
                     }

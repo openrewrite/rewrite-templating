@@ -70,7 +70,7 @@ public class ClasspathFromResourcesTransitiveRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (JAVA_VISITOR_GET_LANGUAGE.matches(elem)) {
+                if (JAVA_VISITOR_GET_LANGUAGE.matches(elem) && hasArgumentCount(elem, 0)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{visitor:any(org.openrewrite.java.JavaVisitor)}.getLanguage()")
                                 .bindType("java.lang.String")

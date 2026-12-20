@@ -74,7 +74,7 @@ public class MultimapGetRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (COLLECTION_CONTAINS.matches(elem)) {
+                if (COLLECTION_CONTAINS.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before$0 == null) {
                         before$0 = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.keySet().contains(#{key:any(K)})")
                                 .genericTypes("K", "V").build();
@@ -92,7 +92,7 @@ public class MultimapGetRecipe extends Recipe {
                         );
                     }
                 }
-                if (COLLECTION_CONTAINS.matches(elem)) {
+                if (COLLECTION_CONTAINS.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before$1 == null) {
                         before$1 = JavaTemplate.builder("#{multimap:any(java.util.Map<K, V>)}.values().contains(#{key:any(K)})")
                                 .genericTypes("K", "V").build();

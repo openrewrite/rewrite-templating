@@ -102,7 +102,7 @@ public class NoGuavaRefasterRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
+                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem) && hasArgumentCount(elem, 1)) {
                         if (before == null) {
                             before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)})")
                                     .bindType("java.lang.Object")
@@ -174,7 +174,7 @@ public class NoGuavaRefasterRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
+                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem) && hasArgumentCount(elem, 2)) {
                         if (before == null) {
                             before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.String)})")
                                     .bindType("java.lang.Object")
@@ -246,7 +246,7 @@ public class NoGuavaRefasterRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem)) {
+                    if (PRECONDITIONS_CHECK_NOT_NULL.matches(elem) && hasArgumentCount(elem, 2)) {
                         if (before == null) {
                             before = JavaTemplate.builder("com.google.common.base.Preconditions.checkNotNull(#{object:any(java.lang.Object)}, #{message:any(java.lang.Object)})")
                                     .bindType("java.lang.Object")

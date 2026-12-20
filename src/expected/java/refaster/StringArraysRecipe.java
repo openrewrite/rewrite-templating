@@ -71,7 +71,7 @@ public class StringArraysRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (STRING_JOIN.matches(elem)) {
+                if (STRING_JOIN.matches(elem) && hasLiteralArgument(elem, 0, ", ")) {
                     if (before == null) {
                         before = JavaTemplate.builder("String.join(\", \", #{strings:any(java.lang.String[])})")
                                 .bindType("java.lang.String").build();

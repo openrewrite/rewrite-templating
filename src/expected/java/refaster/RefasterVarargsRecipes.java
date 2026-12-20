@@ -102,7 +102,7 @@ public class RefasterVarargsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (STREAM_TO_LIST.matches(elem)) {
+                    if (STREAM_TO_LIST.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before == null) {
                             before = JavaTemplate.builder("java.util.stream.Stream.of(#{value:anyArray(T)}).toList()")
                                     .bindType("java.util.List<T>")
@@ -178,7 +178,7 @@ public class RefasterVarargsRecipes extends Recipe {
                 @Override
                 public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                     JavaTemplate.Matcher matcher;
-                    if (OPTIONAL_OR_ELSE_THROW.matches(elem)) {
+                    if (OPTIONAL_OR_ELSE_THROW.matches(elem) && hasArgumentCount(elem, 0)) {
                         if (before == null) {
                             before = JavaTemplate.builder("java.util.stream.Stream.of(#{value:anyArray(T)}).min(#{cmp:any(java.util.Comparator<S>)}).orElseThrow()")
                                     .bindType("T")

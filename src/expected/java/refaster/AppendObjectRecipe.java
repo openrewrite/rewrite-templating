@@ -71,7 +71,7 @@ public class AppendObjectRecipe extends Recipe {
             @Override
             public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
                 JavaTemplate.Matcher matcher;
-                if (STRING_BUILDER_APPEND.matches(elem)) {
+                if (STRING_BUILDER_APPEND.matches(elem) && hasArgumentCount(elem, 1)) {
                     if (before == null) {
                         before = JavaTemplate.builder("#{sb:any(java.lang.StringBuilder)}.append(#{o:any(java.lang.Object)})")
                                 .bindType("java.lang.StringBuilder").build();

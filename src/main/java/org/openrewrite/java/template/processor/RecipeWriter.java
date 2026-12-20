@@ -15,6 +15,7 @@
  */
 package org.openrewrite.java.template.processor;
 
+import com.sun.tools.javac.code.Flags;
 import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.code.Type;
 import com.sun.tools.javac.code.TypeTag;
@@ -476,7 +477,7 @@ class RecipeWriter {
     }
 
     // The template matcher applies the template to every candidate, so reject what it would reject before calling it
-    private static @Nullable String methodInvocationGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
+    private @Nullable String methodInvocationGuard(TemplateDescriptor template, int variant, MethodMatcherConstants methodMatchers) {
         JCTree.JCMethodInvocation call = rootMethodInvocation(template, variant);
         if (call == null) {
             return null;
@@ -486,7 +487,35 @@ class RecipeWriter {
                 method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.")) {
             return null;
         }
-        return methodMatchers.constantFor((Symbol.MethodSymbol) method) + ".matches(elem)";
+        StringBuilder guard = new StringBuilder(methodMatchers.constantFor((Symbol.MethodSymbol) method)).append(".matches(elem)");
+        if ((method.flags() & Flags.VARARGS) == 0) {
+            guard.append(" && hasArgumentCount(elem, ").append(call.args.size()).append(")");
+        }
+        for (int i = 0; i < call.args.size(); i++) {
+            String literal = exactLiteral(TreeInfo.skipParens(call.args.get(i)));
+            if (literal != null) {
+                guard.append(" && hasLiteralArgument(elem, ").append(i).append(", ").append(literal).append(")");
+            }
+        }
+        return guard.toString();
+    }
+
+    // Numeric literals are left to the matcher, which also accepts a literal of another type with the same value
+    private @Nullable String exactLiteral(JCTree.JCExpression expression) {
+        if (!(expression instanceof JCTree.JCLiteral)) {
+            return null;
+        }
+        JCTree.JCLiteral literal = (JCTree.JCLiteral) expression;
+        switch (literal.typetag) {
+            case BOOLEAN:
+            case CHAR:
+            case CLASS:
+                return processingEnv.getElementUtils().getConstantExpression(literal.getValue());
+            case BOT:
+                return "null";
+            default:
+                return null;
+        }
     }
 
     private static JCTree.@Nullable JCMethodInvocation rootMethodInvocation(TemplateDescriptor template, int variant) {

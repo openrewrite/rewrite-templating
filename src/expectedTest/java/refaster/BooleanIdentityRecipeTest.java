@@ -32,60 +32,60 @@ class BooleanIdentityRecipeTest implements RewriteTest {
     @Test
     void eitherArgumentCanBeTheLiteral() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean left(boolean b) {
-                      return Boolean.logicalAnd(true, b);
-                  }
+                java(
+                        """
+                                class A {
+                                    boolean left(boolean b) {
+                                        return Boolean.logicalAnd(true, b);
+                                    }
 
-                  boolean or(boolean b) {
-                      return Boolean.logicalOr(false, b);
-                  }
+                                    boolean or(boolean b) {
+                                        return Boolean.logicalOr(false, b);
+                                    }
 
-                  boolean right(boolean b) {
-                      return Boolean.logicalAnd(b, ((true)));
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean left(boolean b) {
-                      return b;
-                  }
+                                    boolean right(boolean b) {
+                                        return Boolean.logicalAnd(b, ((true)));
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean left(boolean b) {
+                                        return b;
+                                    }
 
-                  boolean or(boolean b) {
-                      return b;
-                  }
+                                    boolean or(boolean b) {
+                                        return b;
+                                    }
 
-                  boolean right(boolean b) {
-                      return b;
-                  }
-              }
-              """
-          )
+                                    boolean right(boolean b) {
+                                        return b;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void visitsNestedCallsWhenTheOuterCallDoesNotMatch() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean test(boolean b) {
-                      return Boolean.logicalAnd(Boolean.logicalAnd(b, true), false);
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean test(boolean b) {
-                      return Boolean.logicalAnd(b, false);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    boolean test(boolean b) {
+                                        return Boolean.logicalAnd(Boolean.logicalAnd(b, true), false);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean test(boolean b) {
+                                        return Boolean.logicalAnd(b, false);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -30,29 +30,29 @@ class PreconditionTest {
     @Test
     void toStringWithInden() {
         String result = new And(
-          new And(new Rule("new UsesMethod<>(\"java.lang.String valueOf(..)\", true)")),
-          new Or(
-            new And(new Rule("new UsesMethod<>(\"java.util.HashMap <constructor>(..)\", true)"), new Rule("new UsesType<>(\"java.util.HashMap\", true)")),
-            new Or(new Rule("new UsesType<>(\"java.util.LinkedHashMap\", true)"))
-          ),
-          new Rule("new UsesType<>(\"java.util.Map\", true)"),
-          new Rule("new UsesType<>(\"java.util.List\", true)")
+                new And(new Rule("new UsesMethod<>(\"java.lang.String valueOf(..)\", true)")),
+                new Or(
+                        new And(new Rule("new UsesMethod<>(\"java.util.HashMap <constructor>(..)\", true)"), new Rule("new UsesType<>(\"java.util.HashMap\", true)")),
+                        new Or(new Rule("new UsesType<>(\"java.util.LinkedHashMap\", true)"))
+                ),
+                new Rule("new UsesType<>(\"java.util.Map\", true)"),
+                new Rule("new UsesType<>(\"java.util.List\", true)")
         ).toString();
 
         assertThat(result).isEqualTo(
-          """
-            Preconditions.and(
-                    new UsesType<>("java.util.List", true),
-                    new UsesType<>("java.util.Map", true),
-                    new UsesMethod<>("java.lang.String valueOf(..)", true),
-                    Preconditions.or(
-                            new UsesType<>("java.util.LinkedHashMap", true),
-                            Preconditions.and(
-                                    new UsesType<>("java.util.HashMap", true),
-                                    new UsesMethod<>("java.util.HashMap <constructor>(..)", true)
-                            )
-                    )
-            )""");
+                """
+                        Preconditions.and(
+                                new UsesType<>("java.util.List", true),
+                                new UsesType<>("java.util.Map", true),
+                                new UsesMethod<>("java.lang.String valueOf(..)", true),
+                                Preconditions.or(
+                                        new UsesType<>("java.util.LinkedHashMap", true),
+                                        Preconditions.and(
+                                                new UsesType<>("java.util.HashMap", true),
+                                                new UsesMethod<>("java.util.HashMap <constructor>(..)", true)
+                                        )
+                                )
+                        )""");
     }
 
     @Test
@@ -63,7 +63,7 @@ class PreconditionTest {
     @Test
     void orFitsInOr() {
         boolean result = new Or(new Rule("A"), new Rule("B"))
-          .fitsInto(new Or(new Rule("B"), new Rule("A")));
+                .fitsInto(new Or(new Rule("B"), new Rule("A")));
 
         assertThat(result).isTrue();
     }
@@ -71,7 +71,7 @@ class PreconditionTest {
     @Test
     void ardFitsNotInAndWithDifferentRules() {
         boolean result = new Or(new Rule("A"), new Rule("C"))
-          .fitsInto(new Or(new Rule("B"), new Rule("A")));
+                .fitsInto(new Or(new Rule("B"), new Rule("A")));
 
         assertThat(result).isFalse();
     }
@@ -79,7 +79,7 @@ class PreconditionTest {
     @Test
     void andFitsInAnd() {
         boolean result = new And(new Rule("A"))
-          .fitsInto(new And(new Rule("B"), new Rule("A")));
+                .fitsInto(new And(new Rule("B"), new Rule("A")));
 
         assertThat(result).isTrue();
     }
@@ -87,7 +87,7 @@ class PreconditionTest {
     @Test
     void andFitsNotInAndWithDifferentRules() {
         boolean result = new And(new Rule("A"), new Rule("C"))
-          .fitsInto(new And(new Rule("B"), new Rule("A")));
+                .fitsInto(new And(new Rule("B"), new Rule("A")));
 
         assertThat(result).isFalse();
     }
@@ -109,8 +109,8 @@ class PreconditionTest {
     @Test
     void pruneOrWithAnds() {
         Precondition result = new Or(
-          new And(new Rule("A"), new Rule("B")),
-          new And(new Rule("A"), new Rule("B"), new Rule("C"))
+                new And(new Rule("A"), new Rule("B")),
+                new And(new Rule("A"), new Rule("B"), new Rule("C"))
         ).prune();
 
         assertThat(result).isEqualTo(new And(new Rule("A"), new Rule("B")));
@@ -119,8 +119,8 @@ class PreconditionTest {
     @Test
     void pruneOrWithAndAndRule() {
         Precondition result = new Or(
-          new And(new Rule("A"), new Rule("B")),
-          new Rule("B")
+                new And(new Rule("A"), new Rule("B")),
+                new Rule("B")
         ).prune();
 
         assertThat(result).isEqualTo(new Rule("B"));
@@ -129,18 +129,18 @@ class PreconditionTest {
     @Test
     void pruneOrWithTypeChange() {
         Precondition result = new Or(
-          new And(new Rule("A"), new Rule("B"), new Rule("C")),
-          new And(new Rule("D"), new Rule("B"), new Rule("E"))
+                new And(new Rule("A"), new Rule("B"), new Rule("C")),
+                new And(new Rule("D"), new Rule("B"), new Rule("E"))
         ).prune();
 
         assertThat(result).isEqualTo(
-          new And(
-            new Rule("B"),
-            new Or(
-              new And(new Rule("A"), new Rule("C")),
-              new And(new Rule("D"), new Rule("E"))
-            )
-          )
+                new And(
+                        new Rule("B"),
+                        new Or(
+                                new And(new Rule("A"), new Rule("C")),
+                                new And(new Rule("D"), new Rule("E"))
+                        )
+                )
         );
     }
 

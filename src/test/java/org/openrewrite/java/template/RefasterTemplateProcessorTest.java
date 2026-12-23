@@ -51,35 +51,35 @@ import static org.openrewrite.java.template.Fixtures.fixture;
 class RefasterTemplateProcessorTest {
     @ParameterizedTest
     @ValueSource(strings = {
-      "AppendObject",
-      "AssertThatIsNull",
-      "BooleanIdentity",
-      "CharacterEscapeAnnotation",
-      "ClasspathFromResourcesTransitive",
-      "ComplexGenerics",
-      "FindListAdd",
-      "MatchOrder",
-      "MethodThrows",
-      "MultilineAfterTemplate",
-      "MultimapGet",
-      "NestedPreconditions",
-      "NewBufferedWriter",
-      "OrElseGetGet",
-      "ParameterOrder",
-      "RemoveCharsetFromGetBytes",
-      "SimplifyBooleans",
-      "StringArrays",
-      "StringIsEmptyPredicate",
-      "TwoVisitMethods",
-      "UseStringIsEmpty"
+            "AppendObject",
+            "AssertThatIsNull",
+            "BooleanIdentity",
+            "CharacterEscapeAnnotation",
+            "ClasspathFromResourcesTransitive",
+            "ComplexGenerics",
+            "FindListAdd",
+            "MatchOrder",
+            "MethodThrows",
+            "MultilineAfterTemplate",
+            "MultimapGet",
+            "NestedPreconditions",
+            "NewBufferedWriter",
+            "OrElseGetGet",
+            "ParameterOrder",
+            "RemoveCharsetFromGetBytes",
+            "SimplifyBooleans",
+            "StringArrays",
+            "StringIsEmptyPredicate",
+            "TwoVisitMethods",
+            "UseStringIsEmpty"
     })
     void generateRecipe(String recipeName) {
         Compilation compilation = compileFixture("refaster/" + recipeName + ".java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
         assertThatGeneratedSourceFileMatchesExpected(compilation,
-          "refaster/" + recipeName + "Recipe",
-          "refaster/" + recipeName + "Recipe.java");
+                "refaster/" + recipeName + "Recipe",
+                "refaster/" + recipeName + "Recipe.java");
     }
 
     @Test
@@ -92,7 +92,7 @@ class RefasterTemplateProcessorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-      "InvalidRecipe",
+            "InvalidRecipe",
     })
     void skipRecipeGeneration(String recipeName) {
         Compilation compilation = compileFixture("refaster/" + recipeName + ".java");
@@ -102,33 +102,33 @@ class RefasterTemplateProcessorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-      "EmptyAfterMethod",
-      "Escapes",
-      "ExpressionRoots",
-      "Generics",
-      "Lambdas",
-      "Matching",
-      "MethodInvocationGuards",
-      "MultipleDereferences",
-      "NoGuavaRefaster",
-      "OperatorGuards",
-      "Parameters",
-      "PicnicRules",
-      "PreconditionsVerifier",
-      "RefasterAnyOf",
-      "RefasterVarargs",
-      "ShouldAddImports",
-      "ShouldSupportNestedClasses",
-      "SimplifyTernary",
-      "SuppressedWarningsAsTags"
+            "EmptyAfterMethod",
+            "Escapes",
+            "ExpressionRoots",
+            "Generics",
+            "Lambdas",
+            "Matching",
+            "MethodInvocationGuards",
+            "MultipleDereferences",
+            "NoGuavaRefaster",
+            "OperatorGuards",
+            "Parameters",
+            "PicnicRules",
+            "PreconditionsVerifier",
+            "RefasterAnyOf",
+            "RefasterVarargs",
+            "ShouldAddImports",
+            "ShouldSupportNestedClasses",
+            "SimplifyTernary",
+            "SuppressedWarningsAsTags"
     })
     void nestedRecipes(String recipeName) {
         Compilation compilation = compileFixture("refaster/" + recipeName + ".java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
         assertThatGeneratedSourceFileMatchesExpected(compilation,
-          "refaster/" + recipeName + "Recipes",
-          "refaster/" + recipeName + "Recipes.java");
+                "refaster/" + recipeName + "Recipes",
+                "refaster/" + recipeName + "Recipes.java");
     }
 
     @Test
@@ -169,8 +169,8 @@ class RefasterTemplateProcessorTest {
         Compilation compilation = compileFixture("refaster/PreconditionsVerifier.java");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadWarningContaining(
-          "@AfterTemplate return type 'Object' is not a subtype of @BeforeTemplate return type 'String'. " +
-          "A runtime guard will skip matches where the wider type is incompatible with the surrounding context.");
+                "@AfterTemplate return type 'Object' is not a subtype of @BeforeTemplate return type 'String'. " +
+                        "A runtime guard will skip matches where the wider type is incompatible with the surrounding context.");
     }
 
     @Test
@@ -184,62 +184,62 @@ class RefasterTemplateProcessorTest {
     @Test
     void returnTypeWideningWarningSuppressed() {
         Compilation compilation = compile(
-          fixture("refaster/PreconditionsVerifier.java"),
-          new RefasterTemplateProcessor(),
-          "-Arewrite.javaParserClasspathFrom=resources",
-          "-Arewrite.suppressWarnings=true");
+                fixture("refaster/PreconditionsVerifier.java"),
+                new RefasterTemplateProcessor(),
+                "-Arewrite.javaParserClasspathFrom=resources",
+                "-Arewrite.suppressWarnings=true");
         assertThat(compilation).succeeded();
         assertFalse(compilation.warnings().stream().anyMatch(w ->
-          w.getMessage(null).contains("is not a subtype of @BeforeTemplate return type")),
-          "Guard warning should be suppressed via -Arewrite.suppressWarnings=true");
+                        w.getMessage(null).contains("is not a subtype of @BeforeTemplate return type")),
+                "Guard warning should be suppressed via -Arewrite.suppressWarnings=true");
     }
 
     @Test
     void jakartaGeneratedAnnotationOverride() throws IOException {
         Compilation compilation = compile(
-          fixture("refaster/UseStringIsEmpty.java"),
-          new RefasterTemplateProcessor(),
-          "-Arewrite.generatedAnnotation=jakarta.annotation.Generated");
+                fixture("refaster/UseStringIsEmpty.java"),
+                new RefasterTemplateProcessor(),
+                "-Arewrite.generatedAnnotation=jakarta.annotation.Generated");
         assertThat(compilation).succeeded();
         assertThat(compilation).hadNoteCount(0);
 
         // Replace import in reference output file and compare with what's generated
         String source = Files.readString(Fixtures.EXPECTED.resolve("refaster/UseStringIsEmptyRecipe.java"))
-          .replace("javax.annotation.Generated", "jakarta.annotation.Generated");
+                .replace("javax.annotation.Generated", "jakarta.annotation.Generated");
         JavaFileObject expectedSource = JavaFileObjects.forSourceString("refaster.UseStringIsEmptyRecipe", source);
         assertThat(compilation)
-          .generatedSourceFile("refaster/UseStringIsEmptyRecipe")
-          .hasSourceEquivalentTo(expectedSource);
+                .generatedSourceFile("refaster/UseStringIsEmptyRecipe")
+                .hasSourceEquivalentTo(expectedSource);
     }
 
     private static Compilation compileFixture(String fixturePath) {
         return compile(
-          fixture(fixturePath),
-          new RefasterTemplateProcessor(),
-          "-Arewrite.javaParserClasspathFrom=resources");
+                fixture(fixturePath),
+                new RefasterTemplateProcessor(),
+                "-Arewrite.javaParserClasspathFrom=resources");
     }
 
     static Compilation compile(JavaFileObject javaFileObject, TypeAwareProcessor processor, Object... options) {
         return javac()
-          .withProcessors(processor)
-          .withClasspath(Arrays.asList(
-            fileForClass(AfterTemplate.class),
-            fileForClass(MethodInvocationMatcher.class),
-            fileForClass(OnlineDocumentation.class),
-            fileForClass(ImmutableMap.class),
-            fileForClass(Assertions.class),
-            fileForClass(org.junit.jupiter.api.Assertions.class),
-            fileForClass(Recipe.class),
-            fileForClass(JavaTemplate.class),
-            fileForClass(MultipleFailuresError.class),
-            fileForClass(Logger.class),
-            fileForClass(Primitive.class),
-            fileForClass(NullMarked.class),
-            fileForClass(Generated.class), // jakarta.annotation.Generated
-            fileForClass(RolesAllowed.class) // javax.annotation.Generated
-          ))
-          .withOptions(options)
-          .compile(javaFileObject);
+                .withProcessors(processor)
+                .withClasspath(Arrays.asList(
+                        fileForClass(AfterTemplate.class),
+                        fileForClass(MethodInvocationMatcher.class),
+                        fileForClass(OnlineDocumentation.class),
+                        fileForClass(ImmutableMap.class),
+                        fileForClass(Assertions.class),
+                        fileForClass(org.junit.jupiter.api.Assertions.class),
+                        fileForClass(Recipe.class),
+                        fileForClass(JavaTemplate.class),
+                        fileForClass(MultipleFailuresError.class),
+                        fileForClass(Logger.class),
+                        fileForClass(Primitive.class),
+                        fileForClass(NullMarked.class),
+                        fileForClass(Generated.class), // jakarta.annotation.Generated
+                        fileForClass(RolesAllowed.class) // javax.annotation.Generated
+                ))
+                .withOptions(options)
+                .compile(javaFileObject);
     }
 
     // As per https://github.com/google/auto/blob/auto-value-1.10.2/factory/src/test/java/com/google/auto/factory/processor/AutoFactoryProcessorTest.java#L99
@@ -267,8 +267,8 @@ class RefasterTemplateProcessorTest {
 //        }
 
         assertThat(compilation)
-          .generatedSourceFile(qualifiedName)
-          .hasSourceEquivalentTo(expectedSource);
+                .generatedSourceFile(qualifiedName)
+                .hasSourceEquivalentTo(expectedSource);
     }
 
 }

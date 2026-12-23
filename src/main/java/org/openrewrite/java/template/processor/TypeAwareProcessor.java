@@ -102,8 +102,8 @@ public abstract class TypeAwareProcessor extends AbstractProcessor {
         }
 
         processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "Can't get the delegate of the gradle " +
-                                                                          "IncrementalProcessingEnvironment. " +
-                                                                          "OpenRewrite's template processor won't work.");
+                "IncrementalProcessingEnvironment. " +
+                "OpenRewrite's template processor won't work.");
         return null;
     }
 

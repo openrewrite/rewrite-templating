@@ -32,106 +32,106 @@ class ShouldAddImportsRecipesTest implements RewriteTest {
     @Test
     void addsStaticImport() {
         rewriteRun(
-          java(
-            """
-              import java.nio.file.Path;
+                java(
+                        """
+                                import java.nio.file.Path;
 
-              class A {
-                  boolean pathExists(Path path) {
-                      return path.toFile().exists();
-                  }
-              }
-              """,
-            """
-              import java.nio.file.Path;
+                                class A {
+                                    boolean pathExists(Path path) {
+                                        return path.toFile().exists();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.nio.file.Path;
 
-              import static java.nio.file.Files.exists;
+                                import static java.nio.file.Files.exists;
 
-              class A {
-                  boolean pathExists(Path path) {
-                      return exists(path);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    boolean pathExists(Path path) {
+                                        return exists(path);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void addsImport() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  String copy(String s) {
-                      return String.valueOf(s);
-                  }
-              }
-              """,
-            """
-              import java.util.Objects;
+                java(
+                        """
+                                class A {
+                                    String copy(String s) {
+                                        return String.valueOf(s);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Objects;
 
-              class A {
-                  String copy(String s) {
-                      return Objects.toString(s);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    String copy(String s) {
+                                        return Objects.toString(s);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removesUnusedImport() {
         rewriteRun(
-          java(
-            """
-              import java.util.Objects;
+                java(
+                        """
+                                import java.util.Objects;
 
-              class A {
-                  boolean same(int a, int b) {
-                      return Objects.equals(a, b);
-                  }
+                                class A {
+                                    boolean same(int a, int b) {
+                                        return Objects.equals(a, b);
+                                    }
 
-                  boolean compareZero(int a, int b) {
-                      return Integer.compare(a, b) == 0;
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean same(int a, int b) {
-                      return a == b;
-                  }
+                                    boolean compareZero(int a, int b) {
+                                        return Integer.compare(a, b) == 0;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean same(int a, int b) {
+                                        return a == b;
+                                    }
 
-                  boolean compareZero(int a, int b) {
-                      return a == b;
-                  }
-              }
-              """
-          )
+                                    boolean compareZero(int a, int b) {
+                                        return a == b;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void marksSearchResult() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean empty(String s) {
-                      return s.isEmpty();
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean empty(String s) {
-                      return /*~~>*/s.isEmpty();
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    boolean empty(String s) {
+                                        return s.isEmpty();
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean empty(String s) {
+                                        return /*~~>*/s.isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -35,7 +35,7 @@ public class PatternBuilder {
             Method getTemplate = templateClass.getDeclaredMethod("getTemplate");
             return (JavaTemplate.Builder) getTemplate.invoke(null);
         } catch (ClassNotFoundException | NoSuchMethodException | InvocationTargetException |
-                 IllegalAccessException e) {
+                IllegalAccessException e) {
             throw new RuntimeException(e);
         }
     }
@@ -47,7 +47,7 @@ public class PatternBuilder {
             Method getTemplate = templateClass.getDeclaredMethod("getTemplate", ExecutionContext.class);
             return (JavaTemplate.Builder) getTemplate.invoke(null, ctx);
         } catch (ClassNotFoundException | NoSuchMethodException | InvocationTargetException |
-                 IllegalAccessException e) {
+                IllegalAccessException e) {
             throw new RuntimeException(e);
         }
     }

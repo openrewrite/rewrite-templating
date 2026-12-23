@@ -71,12 +71,12 @@ class RecipeWriter {
                 .filter(m -> !(m instanceof JCTree.JCMethodDecl && ((JCTree.JCMethodDecl) m).name.contentEquals("<init>")))
                 .collect(toList());
         return treeMaker.ClassDef(
-                        classDecl.mods,
-                        classDecl.name,
-                        classDecl.typarams,
-                        classDecl.extending,
-                        classDecl.implementing,
-                        com.sun.tools.javac.util.List.from(membersWithoutConstructor))
+                classDecl.mods,
+                classDecl.name,
+                classDecl.typarams,
+                classDecl.extending,
+                classDecl.implementing,
+                com.sun.tools.javac.util.List.from(membersWithoutConstructor))
                 .toString()
                 .trim()
                 .replace("@BeforeTemplate()", "@BeforeTemplate")
@@ -525,7 +525,7 @@ class RecipeWriter {
                 TreeInfo.symbol(((JCTree.JCMethodInvocation) invocation).meth) :
                 invocation instanceof JCTree.JCNewClass ? ((JCTree.JCNewClass) invocation).constructor : null;
         return method instanceof Symbol.MethodSymbol &&
-               !method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.") ?
+                !method.owner.getQualifiedName().toString().startsWith("com.google.errorprone.refaster.") ?
                 (Symbol.MethodSymbol) method : null;
     }
 

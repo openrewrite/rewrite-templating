@@ -45,6 +45,7 @@ public class ShouldAddImports {
         boolean equals(int a, int b) {
             return Objects.equals(a, b);
         }
+
         @BeforeTemplate
         boolean compareZero(int a, int b) {
             return Integer.compare(a, b) == 0;

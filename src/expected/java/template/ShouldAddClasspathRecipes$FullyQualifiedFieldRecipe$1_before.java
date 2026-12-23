@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 package template;
+
 import org.openrewrite.java.JavaTemplate;
 
 @SuppressWarnings("all")

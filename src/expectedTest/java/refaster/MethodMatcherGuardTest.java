@@ -27,79 +27,79 @@ class MethodMatcherGuardTest implements RewriteTest {
     @Test
     void matchesCallResolvedToAnotherOverload() {
         rewriteRun(
-          spec -> spec.recipe(new AppendObjectRecipe()),
-          java(
-            """
-              class A {
-                  StringBuilder test(StringBuilder sb, String s) {
-                      return sb.append(s);
-                  }
-              }
-              """,
-            """
-              class A {
-                  StringBuilder test(StringBuilder sb, String s) {
-                      return sb.insert(sb.length(), s);
-                  }
-              }
-              """
-          )
+                spec -> spec.recipe(new AppendObjectRecipe()),
+                java(
+                        """
+                                class A {
+                                    StringBuilder test(StringBuilder sb, String s) {
+                                        return sb.append(s);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    StringBuilder test(StringBuilder sb, String s) {
+                                        return sb.insert(sb.length(), s);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void matchesCallResolvedToAnOverride() {
         rewriteRun(
-          spec -> spec.recipe(new FindListAddRecipe()),
-          java(
-            """
-              import java.util.ArrayList;
+                spec -> spec.recipe(new FindListAddRecipe()),
+                java(
+                        """
+                                import java.util.ArrayList;
 
-              class A {
-                  boolean test(ArrayList<String> list, String s) {
-                      return list.add(s);
-                  }
-              }
-              """,
-            """
-              import java.util.ArrayList;
+                                class A {
+                                    boolean test(ArrayList<String> list, String s) {
+                                        return list.add(s);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.ArrayList;
 
-              class A {
-                  boolean test(ArrayList<String> list, String s) {
-                      return /*~~>*/list.add(s);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    boolean test(ArrayList<String> list, String s) {
+                                        return /*~~>*/list.add(s);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void matchesConstructorCall() {
         rewriteRun(
-          spec -> spec.recipe(new NestedPreconditionsRecipe()),
-          java(
-            """
-              import java.util.HashMap;
-              import java.util.Map;
+                spec -> spec.recipe(new NestedPreconditionsRecipe()),
+                java(
+                        """
+                                import java.util.HashMap;
+                                import java.util.Map;
 
-              class A {
-                  Map test() {
-                      return new HashMap(16);
-                  }
-              }
-              """,
-            """
-              import java.util.Hashtable;
-              import java.util.Map;
+                                class A {
+                                    Map test() {
+                                        return new HashMap(16);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Hashtable;
+                                import java.util.Map;
 
-              class A {
-                  Map test() {
-                      return new Hashtable(16);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    Map test() {
+                                        return new Hashtable(16);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

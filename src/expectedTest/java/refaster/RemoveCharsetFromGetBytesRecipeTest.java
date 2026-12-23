@@ -30,187 +30,187 @@ class RemoveCharsetFromGetBytesRecipeTest implements RewriteTest {
     @Test
     void removesImportOfArgumentType() {
         rewriteRun(
-          java(
-            """
-              import java.nio.charset.StandardCharsets;
+                java(
+                        """
+                                import java.nio.charset.StandardCharsets;
 
-              class A {
-                  byte[] method(String s) {
-                      return s.getBytes(StandardCharsets.UTF_8);
-                  }
-              }
-              """,
-            """
-              class A {
-                  byte[] method(String s) {
-                      return s.getBytes();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.getBytes(StandardCharsets.UTF_8);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.getBytes();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removesStaticImportOfArgument() {
         rewriteRun(
-          java(
-            """
-              import static java.nio.charset.StandardCharsets.UTF_8;
+                java(
+                        """
+                                import static java.nio.charset.StandardCharsets.UTF_8;
 
-              class A {
-                  byte[] method(String s) {
-                      return s.getBytes(UTF_8);
-                  }
-              }
-              """,
-            """
-              class A {
-                  byte[] method(String s) {
-                      return s.getBytes();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.getBytes(UTF_8);
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.getBytes();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void removesImportOfNestedArgumentType() {
         rewriteRun(
-          java(
-            """
-              import java.nio.charset.Charset;
+                java(
+                        """
+                                import java.nio.charset.Charset;
 
-              class A {
-                  byte[] method(String s) {
-                      return s.getBytes(Charset.forName("UTF-8"));
-                  }
-              }
-              """,
-            """
-              class A {
-                  byte[] method(String s) {
-                      return s.getBytes();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.getBytes(Charset.forName("UTF-8"));
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.getBytes();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsImportStillInUse() {
         rewriteRun(
-          java(
-            """
-              import java.nio.charset.Charset;
-              import java.nio.charset.StandardCharsets;
+                java(
+                        """
+                                import java.nio.charset.Charset;
+                                import java.nio.charset.StandardCharsets;
 
-              class A {
-                  Charset charset = StandardCharsets.UTF_8;
+                                class A {
+                                    Charset charset = StandardCharsets.UTF_8;
 
-                  byte[] method(String s) {
-                      return s.getBytes(StandardCharsets.UTF_8);
-                  }
-              }
-              """,
-            """
-              import java.nio.charset.Charset;
-              import java.nio.charset.StandardCharsets;
+                                    byte[] method(String s) {
+                                        return s.getBytes(StandardCharsets.UTF_8);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.nio.charset.Charset;
+                                import java.nio.charset.StandardCharsets;
 
-              class A {
-                  Charset charset = StandardCharsets.UTF_8;
+                                class A {
+                                    Charset charset = StandardCharsets.UTF_8;
 
-                  byte[] method(String s) {
-                      return s.getBytes();
-                  }
-              }
-              """
-          )
+                                    byte[] method(String s) {
+                                        return s.getBytes();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void keepsImportOfArgumentThatIsNotRemoved() {
         rewriteRun(
-          java(
-            """
-              import java.util.Locale;
+                java(
+                        """
+                                import java.util.Locale;
 
-              class A {
-                  byte[] method(String s) {
-                      return s.toUpperCase(Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                  }
-              }
-              """,
-            """
-              import java.util.Locale;
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.toUpperCase(Locale.ROOT).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.Locale;
 
-              class A {
-                  byte[] method(String s) {
-                      return s.toUpperCase(Locale.ROOT).getBytes();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.toUpperCase(Locale.ROOT).getBytes();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void leavesUnrelatedUnusedImportAlone() {
         rewriteRun(
-          java(
-            """
-              import java.nio.charset.StandardCharsets;
-              import java.util.List;
+                java(
+                        """
+                                import java.nio.charset.StandardCharsets;
+                                import java.util.List;
 
-              class A {
-                  byte[] method(String s) {
-                      return s.getBytes(StandardCharsets.UTF_8);
-                  }
-              }
-              """,
-            """
-              import java.util.List;
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.getBytes(StandardCharsets.UTF_8);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
 
-              class A {
-                  byte[] method(String s) {
-                      return s.getBytes();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    byte[] method(String s) {
+                                        return s.getBytes();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void unfoldsStarImportLikeOtherImportRemovals() {
         rewriteRun(
-          java(
-            """
-              import java.nio.charset.*;
+                java(
+                        """
+                                import java.nio.charset.*;
 
-              class A {
-                  CharsetEncoder encoder;
+                                class A {
+                                    CharsetEncoder encoder;
 
-                  byte[] method(String s) {
-                      return s.getBytes(StandardCharsets.UTF_8);
-                  }
-              }
-              """,
-            """
-              import java.nio.charset.CharsetEncoder;
+                                    byte[] method(String s) {
+                                        return s.getBytes(StandardCharsets.UTF_8);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.nio.charset.CharsetEncoder;
 
-              class A {
-                  CharsetEncoder encoder;
+                                class A {
+                                    CharsetEncoder encoder;
 
-                  byte[] method(String s) {
-                      return s.getBytes();
-                  }
-              }
-              """
-          )
+                                    byte[] method(String s) {
+                                        return s.getBytes();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

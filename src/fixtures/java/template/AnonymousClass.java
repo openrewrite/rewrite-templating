@@ -24,6 +24,7 @@ import java.util.HashMap;
 
 public class AnonymousClass {
     JavaIsoVisitor visitor = new JavaIsoVisitor<ExecutionContext>() {
-        JavaTemplate.Builder info = Semantics.statement(this, "newInstance", () -> new HashMap() {});
+        JavaTemplate.Builder info = Semantics.statement(this, "newInstance", () -> new HashMap() {
+        });
     };
 }

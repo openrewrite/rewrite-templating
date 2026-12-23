@@ -32,37 +32,37 @@ class UseStringIsEmptyRecipeTest implements RewriteTest {
     @Test
     void lengthGreaterThanZero() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean notEmpty(String s) {
-                      return s.length() > 0;
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean notEmpty(String s) {
-                      return !s.isEmpty();
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    boolean notEmpty(String s) {
+                                        return s.length() > 0;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean notEmpty(String s) {
+                                        return !s.isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void otherLengthUnchanged() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean longerThanOne(String s) {
-                      return s.length() > 1;
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    boolean longerThanOne(String s) {
+                                        return s.length() > 1;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

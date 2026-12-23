@@ -24,5 +24,5 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.SOURCE)
 public @interface OnlineDocumentation {
     String value() default
-      "https://error-prone.picnic.tech/refasterrules/";
+            "https://error-prone.picnic.tech/refasterrules/";
 }

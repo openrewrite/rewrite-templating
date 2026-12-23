@@ -25,9 +25,11 @@ import java.util.Map;
 class AnonymousClass {
     @BeforeTemplate
     Map<String, String> before(String k, String v) {
-        return new HashMap<String, String>() {{
-            put(k, v);
-        }};
+        return new HashMap<String, String>() {
+            {
+                put(k, v);
+            }
+        };
     }
 
     @AfterTemplate

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 package template;
+
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.java.JavaTemplate;

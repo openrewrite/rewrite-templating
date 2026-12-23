@@ -99,16 +99,6 @@ public final class Permit {
         return setAccessible(c.getDeclaredConstructor(parameterTypes));
     }
 
-    private static Object reflectiveStaticFieldAccess(Class<?> c, String fName) {
-        try {
-            Field f = c.getDeclaredField(fName);
-            f.setAccessible(true);
-            return f.get(null);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     public static boolean isDebugReflection() {
         return !"false".equals(System.getProperty("lombok.debug.reflection", "false"));
     }

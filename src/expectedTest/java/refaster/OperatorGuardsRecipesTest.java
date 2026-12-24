@@ -32,88 +32,88 @@ class OperatorGuardsRecipesTest implements RewriteTest {
     @Test
     void matchesOperatorsAndOperands() {
         rewriteRun(
-          java(
-            """
-              import java.util.Objects;
+                java(
+                        """
+                                import java.util.Objects;
 
-              class A {
-                  void test(Object o, String s, int i, int j, boolean b, boolean c) {
-                      boolean isNull = Objects.isNull(o) == true;
-                      boolean empty = s.length() == 0;
-                      boolean atLeast = !(i < j);
-                      boolean same = !!b;
-                      boolean differ = c ? !b : b;
-                  }
-              }
-              """,
-            """
-              class A {
-                  void test(Object o, String s, int i, int j, boolean b, boolean c) {
-                      boolean isNull = o == null;
-                      boolean empty = s.isEmpty();
-                      boolean atLeast = i >= j;
-                      boolean same = b;
-                      boolean differ = c != b;
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(Object o, String s, int i, int j, boolean b, boolean c) {
+                                        boolean isNull = Objects.isNull(o) == true;
+                                        boolean empty = s.length() == 0;
+                                        boolean atLeast = !(i < j);
+                                        boolean same = !!b;
+                                        boolean differ = c ? !b : b;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void test(Object o, String s, int i, int j, boolean b, boolean c) {
+                                        boolean isNull = o == null;
+                                        boolean empty = s.isEmpty();
+                                        boolean atLeast = i >= j;
+                                        boolean same = b;
+                                        boolean differ = c != b;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void matchesParenthesizedOperands() {
         rewriteRun(
-          java(
-            """
-              import java.util.Objects;
+                java(
+                        """
+                                import java.util.Objects;
 
-              class A {
-                  void test(Object o, String s, int i, int j, boolean b, boolean c) {
-                      boolean isNull = (Objects.isNull(o)) == (true);
-                      boolean empty = (s.length()) == 0;
-                      boolean atLeast = !((i < j));
-                      boolean same = !(!b);
-                      boolean differ = c ? (!b) : b;
-                  }
-              }
-              """,
-            """
-              class A {
-                  void test(Object o, String s, int i, int j, boolean b, boolean c) {
-                      boolean isNull = o == null;
-                      boolean empty = s.isEmpty();
-                      boolean atLeast = i >= j;
-                      boolean same = b;
-                      boolean differ = c != b;
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(Object o, String s, int i, int j, boolean b, boolean c) {
+                                        boolean isNull = (Objects.isNull(o)) == (true);
+                                        boolean empty = (s.length()) == 0;
+                                        boolean atLeast = !((i < j));
+                                        boolean same = !(!b);
+                                        boolean differ = c ? (!b) : b;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void test(Object o, String s, int i, int j, boolean b, boolean c) {
+                                        boolean isNull = o == null;
+                                        boolean empty = s.isEmpty();
+                                        boolean atLeast = i >= j;
+                                        boolean same = b;
+                                        boolean differ = c != b;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void skipsOtherOperatorsAndOperands() {
         rewriteRun(
-          java(
-            """
-              import java.util.Objects;
+                java(
+                        """
+                                import java.util.Objects;
 
-              class A {
-                  void test(Object o, String s, int i, int j, boolean b, boolean c) {
-                      boolean notNull = Objects.isNull(o) == false;
-                      boolean nonNull = Objects.nonNull(o) == true;
-                      boolean swapped = true == Objects.isNull(o);
-                      boolean notEmpty = s.length() != 0;
-                      boolean single = s.length() == 1;
-                      boolean atMost = !(i > j);
-                      int negated = -(-i);
-                      boolean other = c ? b : !b;
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(Object o, String s, int i, int j, boolean b, boolean c) {
+                                        boolean notNull = Objects.isNull(o) == false;
+                                        boolean nonNull = Objects.nonNull(o) == true;
+                                        boolean swapped = true == Objects.isNull(o);
+                                        boolean notEmpty = s.length() != 0;
+                                        boolean single = s.length() == 1;
+                                        boolean atMost = !(i > j);
+                                        int negated = -(-i);
+                                        boolean other = c ? b : !b;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

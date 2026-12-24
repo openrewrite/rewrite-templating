@@ -32,61 +32,61 @@ class ExpressionRootsRecipesTest implements RewriteTest {
     @Test
     void matchesEachRootKind() {
         rewriteRun(
-          java(
-            """
-              import java.util.List;
-              import java.util.Objects;
-              import java.util.function.Function;
+                java(
+                        """
+                                import java.util.List;
+                                import java.util.Objects;
+                                import java.util.function.Function;
 
-              class A {
-                  void test(List<String> list, int i, Object o) {
-                      Function<Object, String> f = Objects::toString;
-                      Object element = list.toArray()[i];
-                      int abs = (int) Math.abs(i);
-                      boolean isString = o instanceof String;
-                      String[] empty = new String[]{};
-                  }
-              }
-              """,
-            """
-              import java.util.List;
-              import java.util.function.Function;
+                                class A {
+                                    void test(List<String> list, int i, Object o) {
+                                        Function<Object, String> f = Objects::toString;
+                                        Object element = list.toArray()[i];
+                                        int abs = (int) Math.abs(i);
+                                        boolean isString = o instanceof String;
+                                        String[] empty = new String[]{};
+                                    }
+                                }
+                                """,
+                        """
+                                import java.util.List;
+                                import java.util.function.Function;
 
-              class A {
-                  void test(List<String> list, int i, Object o) {
-                      Function<Object, String> f = String::valueOf;
-                      Object element = list.get(i);
-                      int abs = Math.abs(i);
-                      boolean isString = String.class.isInstance(o);
-                      String[] empty = new String[0];
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(List<String> list, int i, Object o) {
+                                        Function<Object, String> f = String::valueOf;
+                                        Object element = list.get(i);
+                                        int abs = Math.abs(i);
+                                        boolean isString = String.class.isInstance(o);
+                                        String[] empty = new String[0];
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void skipsOtherNodesOfTheSameKind() {
         rewriteRun(
-          java(
-            """
-              import java.util.List;
-              import java.util.Objects;
-              import java.util.function.Function;
-              import java.util.function.Predicate;
+                java(
+                        """
+                                import java.util.List;
+                                import java.util.Objects;
+                                import java.util.function.Function;
+                                import java.util.function.Predicate;
 
-              class A {
-                  void test(List<String> list, Object[] array, int i, long l, Object o) {
-                      Predicate<Object> p = Objects::isNull;
-                      Object element = array[i];
-                      int narrowed = (int) Math.abs(l);
-                      boolean isNumber = o instanceof Number;
-                      String[] one = new String[]{"a"};
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(List<String> list, Object[] array, int i, long l, Object o) {
+                                        Predicate<Object> p = Objects::isNull;
+                                        Object element = array[i];
+                                        int narrowed = (int) Math.abs(l);
+                                        boolean isNumber = o instanceof Number;
+                                        String[] one = new String[]{"a"};
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

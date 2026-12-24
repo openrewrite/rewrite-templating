@@ -32,23 +32,23 @@ class EmptyAfterMethodRecipesTest implements RewriteTest {
     @Test
     void removesImportOfDeletedStatement() {
         rewriteRun(
-          java(
-            """
-              import java.nio.charset.StandardCharsets;
+                java(
+                        """
+                                import java.nio.charset.StandardCharsets;
 
-              class A {
-                  void method() {
-                      System.out.println(StandardCharsets.UTF_8.name());
-                  }
-              }
-              """,
-            """
-              class A {
-                  void method() {
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void method() {
+                                        System.out.println(StandardCharsets.UTF_8.name());
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    void method() {
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -66,12 +66,12 @@ public class ImportDetector {
 
             JCTree maybeFieldAccess = tree;
             if (maybeFieldAccess instanceof JCFieldAccess &&
-                ((JCFieldAccess) maybeFieldAccess).sym instanceof Symbol.ClassSymbol &&
-                Character.isUpperCase(((JCFieldAccess) maybeFieldAccess).getIdentifier().toString().charAt(0))) {
+                    ((JCFieldAccess) maybeFieldAccess).sym instanceof Symbol.ClassSymbol &&
+                    Character.isUpperCase(((JCFieldAccess) maybeFieldAccess).getIdentifier().toString().charAt(0))) {
                 while (maybeFieldAccess instanceof JCFieldAccess) {
                     maybeFieldAccess = ((JCFieldAccess) maybeFieldAccess).getExpression();
                     if (maybeFieldAccess instanceof JCIdent &&
-                        Character.isUpperCase(((JCIdent) maybeFieldAccess).getName().toString().charAt(0))) {
+                            Character.isUpperCase(((JCIdent) maybeFieldAccess).getName().toString().charAt(0))) {
                         // this might be a fully qualified type name, so we don't want to add an import for it
                         // and returning will skip the nested identifier which represents just the class simple name
                         return;
@@ -98,20 +98,20 @@ public class ImportDetector {
                     imports.add(((JCIdent) tree).sym);
                 }
             } else if (tree instanceof JCFieldAccess && ((JCFieldAccess) tree).sym instanceof Symbol.VarSymbol &&
-                       ((JCFieldAccess) tree).selected instanceof JCIdent &&
-                       ((JCIdent) ((JCFieldAccess) tree).selected).sym instanceof Symbol.ClassSymbol) {
+                    ((JCFieldAccess) tree).selected instanceof JCIdent &&
+                    ((JCIdent) ((JCFieldAccess) tree).selected).sym instanceof Symbol.ClassSymbol) {
                 imports.add(((JCIdent) ((JCFieldAccess) tree).selected).sym);
             } else if (tree instanceof JCFieldAccess && ((JCFieldAccess) tree).sym instanceof Symbol.MethodSymbol &&
-                       ((JCFieldAccess) tree).selected instanceof JCIdent &&
-                       ((JCIdent) ((JCFieldAccess) tree).selected).sym instanceof Symbol.ClassSymbol) {
+                    ((JCFieldAccess) tree).selected instanceof JCIdent &&
+                    ((JCIdent) ((JCFieldAccess) tree).selected).sym instanceof Symbol.ClassSymbol) {
                 imports.add(((JCIdent) ((JCFieldAccess) tree).selected).sym);
             } else if (tree instanceof JCFieldAccess && ((JCFieldAccess) tree).sym instanceof Symbol.ClassSymbol &&
-                       ((JCFieldAccess) tree).selected instanceof JCIdent &&
-                       ((JCIdent) ((JCFieldAccess) tree).selected).sym instanceof Symbol.ClassSymbol &&
-                       !(((JCIdent) ((JCFieldAccess) tree).selected).sym.type instanceof Type.ErrorType)) {
+                    ((JCFieldAccess) tree).selected instanceof JCIdent &&
+                    ((JCIdent) ((JCFieldAccess) tree).selected).sym instanceof Symbol.ClassSymbol &&
+                    !(((JCIdent) ((JCFieldAccess) tree).selected).sym.type instanceof Type.ErrorType)) {
                 imports.add(((JCIdent) ((JCFieldAccess) tree).selected).sym);
             } else if (tree instanceof JCTree.JCFieldAccess &&
-                ((JCTree.JCFieldAccess) tree).sym instanceof Symbol.ClassSymbol) {
+                    ((JCTree.JCFieldAccess) tree).sym instanceof Symbol.ClassSymbol) {
                 if (tree.toString().equals(((JCTree.JCFieldAccess) tree).sym.toString())) {
                     imports.add(((JCTree.JCFieldAccess) tree).sym);
                 }

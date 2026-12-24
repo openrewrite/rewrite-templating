@@ -32,88 +32,88 @@ class RefasterAnyOfRecipesTest implements RewriteTest {
     @Test
     void everyAlternativeOfStringIsEmpty() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean lessThanOne(String s) {
-                      return s.length() < 1;
-                  }
+                java(
+                        """
+                                class A {
+                                    boolean lessThanOne(String s) {
+                                        return s.length() < 1;
+                                    }
 
-                  boolean equalsZero(String s) {
-                      return s.length() == 0;
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean lessThanOne(String s) {
-                      return s.isEmpty();
-                  }
+                                    boolean equalsZero(String s) {
+                                        return s.length() == 0;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean lessThanOne(String s) {
+                                        return s.isEmpty();
+                                    }
 
-                  boolean equalsZero(String s) {
-                      return s.isEmpty();
-                  }
-              }
-              """
-          )
+                                    boolean equalsZero(String s) {
+                                        return s.isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void anyOfNestedInBinary() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean atMostZero(String s) {
-                      return s.length() <= 0;
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean atMostZero(String s) {
-                      return s.isEmpty();
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    boolean atMostZero(String s) {
+                                        return s.length() <= 0;
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean atMostZero(String s) {
+                                        return s.isEmpty();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void everyAlternativeOfDurationBetween() {
         rewriteRun(
-          java(
-            """
-              import java.time.Duration;
-              import java.time.OffsetDateTime;
+                java(
+                        """
+                                import java.time.Duration;
+                                import java.time.OffsetDateTime;
 
-              class A {
-                  Duration instants(OffsetDateTime a, OffsetDateTime b) {
-                      return Duration.between(a.toInstant(), b.toInstant());
-                  }
+                                class A {
+                                    Duration instants(OffsetDateTime a, OffsetDateTime b) {
+                                        return Duration.between(a.toInstant(), b.toInstant());
+                                    }
 
-                  Duration epochSeconds(OffsetDateTime a, OffsetDateTime b) {
-                      return Duration.ofSeconds(b.toEpochSecond() - a.toEpochSecond());
-                  }
-              }
-              """,
-            """
-              import java.time.Duration;
-              import java.time.OffsetDateTime;
+                                    Duration epochSeconds(OffsetDateTime a, OffsetDateTime b) {
+                                        return Duration.ofSeconds(b.toEpochSecond() - a.toEpochSecond());
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.Duration;
+                                import java.time.OffsetDateTime;
 
-              class A {
-                  Duration instants(OffsetDateTime a, OffsetDateTime b) {
-                      return Duration.between(a, b);
-                  }
+                                class A {
+                                    Duration instants(OffsetDateTime a, OffsetDateTime b) {
+                                        return Duration.between(a, b);
+                                    }
 
-                  Duration epochSeconds(OffsetDateTime a, OffsetDateTime b) {
-                      return Duration.between(a, b);
-                  }
-              }
-              """
-          )
+                                    Duration epochSeconds(OffsetDateTime a, OffsetDateTime b) {
+                                        return Duration.between(a, b);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

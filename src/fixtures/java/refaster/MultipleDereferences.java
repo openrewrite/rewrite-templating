@@ -31,7 +31,7 @@ public class MultipleDereferences {
         }
 
         @AfterTemplate
-        void after(Path p)throws IOException {
+        void after(Path p) throws IOException {
             Files.delete(p);
         }
     }

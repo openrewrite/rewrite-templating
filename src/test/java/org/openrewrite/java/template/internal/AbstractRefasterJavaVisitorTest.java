@@ -44,137 +44,137 @@ class AbstractRefasterJavaVisitorTest implements RewriteTest {
     @Test
     void useStaticImports() {
         rewriteRun(
-          spec -> spec.recipe(toRecipe(FilesExistsVisitor::new)),
-          java(
-            """
-              import java.nio.file.Path;
+                spec -> spec.recipe(toRecipe(FilesExistsVisitor::new)),
+                java(
+                        """
+                                import java.nio.file.Path;
 
-              class A {
-                  boolean pathExists(Path path) {
-                      return path.toFile().exists();
-                  }
-              }
-              """,
-            """
-              import java.nio.file.Path;
+                                class A {
+                                    boolean pathExists(Path path) {
+                                        return path.toFile().exists();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.nio.file.Path;
 
-              import static java.nio.file.Files.exists;
+                                import static java.nio.file.Files.exists;
 
-              class A {
-                  boolean pathExists(Path path) {
-                      return exists(path);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    boolean pathExists(Path path) {
+                                        return exists(path);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void useStaticImportsForNestedFactory() {
         rewriteRun(
-          spec -> spec.recipe(toRecipe(AssertThatIsEqualToVisitor::new)),
-          java(
-            """
-              import org.assertj.core.api.Assertions;
+                spec -> spec.recipe(toRecipe(AssertThatIsEqualToVisitor::new)),
+                java(
+                        """
+                                import org.assertj.core.api.Assertions;
 
-              class A {
-                  void test(int actual, int expected) {
-                      Assertions.assertThat(actual).isSameAs(expected);
-                  }
-              }
-              """,
-            """
-              import static org.assertj.core.api.Assertions.assertThat;
+                                class A {
+                                    void test(int actual, int expected) {
+                                        Assertions.assertThat(actual).isSameAs(expected);
+                                    }
+                                }
+                                """,
+                        """
+                                import static org.assertj.core.api.Assertions.assertThat;
 
-              class A {
-                  void test(int actual, int expected) {
-                      assertThat(actual).isEqualTo(expected);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    void test(int actual, int expected) {
+                                        assertThat(actual).isEqualTo(expected);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void referenceComparisonOfTypeVariableSkipsPrimitives() {
         rewriteRun(
-          spec -> spec.recipe(toRecipe(() -> new AbstractRefasterJavaVisitor() {
-              private final JavaTemplate before$0 = JavaTemplate
-                .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} == #{expected:any(T)}).isTrue()")
-                .genericTypes("T")
-                .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
-                .build();
-              private final JavaTemplate before$1 = JavaTemplate
-                .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} != #{expected:any(T)}).isFalse()")
-                .genericTypes("T")
-                .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
-                .build();
-              private final JavaTemplate after = JavaTemplate
-                .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
-                .genericTypes("T")
-                .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
-                .build();
+                spec -> spec.recipe(toRecipe(() -> new AbstractRefasterJavaVisitor() {
+                    private final JavaTemplate before$0 = JavaTemplate
+                            .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} == #{expected:any(T)}).isTrue()")
+                            .genericTypes("T")
+                            .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
+                            .build();
+                    private final JavaTemplate before$1 = JavaTemplate
+                            .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)} != #{expected:any(T)}).isFalse()")
+                            .genericTypes("T")
+                            .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
+                            .build();
+                    private final JavaTemplate after = JavaTemplate
+                            .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(T)}).isSameAs(#{expected:any(T)})")
+                            .genericTypes("T")
+                            .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
+                            .build();
 
-              @Override
-              public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
-                  for (JavaTemplate before : new JavaTemplate[]{before$0, before$1}) {
-                      JavaTemplate.Matcher matcher = before.matcher(getCursor());
-                      if (matcher.find()) {
-                          if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
-                              return super.visitMethodInvocation(elem, ctx);
-                          }
-                          return embed(
-                            after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                            getCursor(),
-                            ctx,
-                            SHORTEN_NAMES
-                          );
-                      }
-                  }
-                  return super.visitMethodInvocation(elem, ctx);
-              }
-          })),
-          java(
-            """
-              import org.assertj.core.api.Assertions;
+                    @Override
+                    public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+                        for (JavaTemplate before : new JavaTemplate[]{before$0, before$1}) {
+                            JavaTemplate.Matcher matcher = before.matcher(getCursor());
+                            if (matcher.find()) {
+                                if (anyPrimitive(matcher.parameter(0), matcher.parameter(1))) {
+                                    return super.visitMethodInvocation(elem, ctx);
+                                }
+                                return embed(
+                                        after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                                        getCursor(),
+                                        ctx,
+                                        SHORTEN_NAMES
+                                );
+                            }
+                        }
+                        return super.visitMethodInvocation(elem, ctx);
+                    }
+                })),
+                java(
+                        """
+                                import org.assertj.core.api.Assertions;
 
-              class Primitives {
-                  void test(byte b, int i, int j, long l, Integer boxed) {
-                      Assertions.assertThat(b == 1).isTrue();
-                      Assertions.assertThat(i == 5L).isTrue();
-                      Assertions.assertThat(boxed == i).isTrue();
-                      Assertions.assertThat(i == j).isTrue();
-                      Assertions.assertThat(l == 5L).isTrue();
-                      Assertions.assertThat(i != 5L).isFalse();
-                      Assertions.assertThat(i != j).isFalse();
-                  }
-              }
-              """
-          ),
-          java(
-            """
-              import org.assertj.core.api.Assertions;
+                                class Primitives {
+                                    void test(byte b, int i, int j, long l, Integer boxed) {
+                                        Assertions.assertThat(b == 1).isTrue();
+                                        Assertions.assertThat(i == 5L).isTrue();
+                                        Assertions.assertThat(boxed == i).isTrue();
+                                        Assertions.assertThat(i == j).isTrue();
+                                        Assertions.assertThat(l == 5L).isTrue();
+                                        Assertions.assertThat(i != 5L).isFalse();
+                                        Assertions.assertThat(i != j).isFalse();
+                                    }
+                                }
+                                """
+                ),
+                java(
+                        """
+                                import org.assertj.core.api.Assertions;
 
-              class References {
-                  void test(Object o1, Object o2) {
-                      Assertions.assertThat(o1 == o2).isTrue();
-                      Assertions.assertThat(o1 != o2).isFalse();
-                  }
-              }
-              """,
-            """
-              import org.assertj.core.api.Assertions;
+                                class References {
+                                    void test(Object o1, Object o2) {
+                                        Assertions.assertThat(o1 == o2).isTrue();
+                                        Assertions.assertThat(o1 != o2).isFalse();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.assertj.core.api.Assertions;
 
-              class References {
-                  void test(Object o1, Object o2) {
-                      Assertions.assertThat(o1).isSameAs(o2);
-                      Assertions.assertThat(o1).isSameAs(o2);
-                  }
-              }
-              """
-          )
+                                class References {
+                                    void test(Object o1, Object o2) {
+                                        Assertions.assertThat(o1).isSameAs(o2);
+                                        Assertions.assertThat(o1).isSameAs(o2);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -196,23 +196,23 @@ class AbstractRefasterJavaVisitorTest implements RewriteTest {
 
     private static class FilesExistsVisitor extends AbstractRefasterJavaVisitor {
         private final JavaTemplate template = JavaTemplate
-          .builder("#{path:any(java.nio.file.Path)}.toFile().exists()")
-          .build();
+                .builder("#{path:any(java.nio.file.Path)}.toFile().exists()")
+                .build();
 
         @Override
         public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
             JavaTemplate.Matcher matcher;
             if ((matcher = template.matcher(getCursor())).find()) {
                 return embed(
-                  JavaTemplate.apply(
-                    "java.nio.file.Files.exists(#{path:any(java.nio.file.Path)})",
-                    getCursor(),
-                    elem.getCoordinates().replace(),
-                    matcher.parameter(0)
-                  ),
-                  getCursor(),
-                  ctx,
-                  SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
+                        JavaTemplate.apply(
+                                "java.nio.file.Files.exists(#{path:any(java.nio.file.Path)})",
+                                getCursor(),
+                                elem.getCoordinates().replace(),
+                                matcher.parameter(0)
+                        ),
+                        getCursor(),
+                        ctx,
+                        SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
                 );
             }
             return super.visitMethodInvocation(elem, ctx);
@@ -221,23 +221,23 @@ class AbstractRefasterJavaVisitorTest implements RewriteTest {
 
     private static class AssertThatIsEqualToVisitor extends AbstractRefasterJavaVisitor {
         private final JavaTemplate before = JavaTemplate
-          .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(int)}).isSameAs(#{expected:any(int)})")
-          .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
-          .build();
+                .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(int)}).isSameAs(#{expected:any(int)})")
+                .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
+                .build();
         private final JavaTemplate after = JavaTemplate
-          .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(int)}).isEqualTo(#{expected:any(int)})")
-          .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
-          .build();
+                .builder("org.assertj.core.api.Assertions.assertThat(#{actual:any(int)}).isEqualTo(#{expected:any(int)})")
+                .javaParser(JavaParser.fromJavaVersion().classpath("assertj-core"))
+                .build();
 
         @Override
         public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
             JavaTemplate.Matcher matcher;
             if ((matcher = before.matcher(getCursor())).find()) {
                 return embed(
-                  after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
-                  getCursor(),
-                  ctx,
-                  SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
+                        after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                        getCursor(),
+                        ctx,
+                        SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
                 );
             }
             return super.visitMethodInvocation(elem, ctx);

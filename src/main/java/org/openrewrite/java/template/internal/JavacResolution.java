@@ -61,6 +61,7 @@ public class JavacResolution {
         try {
             return new TreeScanner() {
                 Map<JCTree, JCTree> resolved = null;
+
                 public Map<JCTree, JCTree> resolved(JCCompilationUnit cu) {
                     scan(cu);
                     return resolved;

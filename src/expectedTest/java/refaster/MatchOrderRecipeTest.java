@@ -32,52 +32,52 @@ class MatchOrderRecipeTest implements RewriteTest {
     @Test
     void swapsMethodInvocationArgumentToReceiver() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean trimmed(String s) {
-                      return s.equals(s.trim());
-                  }
-              }
-              """,
-            """
-              class A {
-                  boolean trimmed(String s) {
-                      return s.trim().equals(s);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    boolean trimmed(String s) {
+                                        return s.equals(s.trim());
+                                    }
+                                }
+                                """,
+                        """
+                                class A {
+                                    boolean trimmed(String s) {
+                                        return s.trim().equals(s);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void methodInvocationReceiverUnchanged() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean trimmed(String s) {
-                      return s.trim().equals(s);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    boolean trimmed(String s) {
+                                        return s.trim().equals(s);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void noMethodInvocationUnchanged() {
         rewriteRun(
-          java(
-            """
-              class A {
-                  boolean same(String a, String b) {
-                      return a.equals(b);
-                  }
-              }
-              """
-          )
+                java(
+                        """
+                                class A {
+                                    boolean same(String a, String b) {
+                                        return a.equals(b);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

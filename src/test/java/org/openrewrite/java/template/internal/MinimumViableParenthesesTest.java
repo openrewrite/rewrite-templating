@@ -15,7 +15,6 @@
  */
 package org.openrewrite.java.template.internal;
 
-import lombok.Getter;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
 import org.openrewrite.ExecutionContext;
@@ -59,11 +58,15 @@ class MinimumViableParenthesesTest implements RewriteTest {
     }
 
     public static class OnePlusTwo extends Recipe {
-        @Getter
-        final String displayName = "One plus two";
+        @Override
+        public String getDisplayName() {
+            return "One plus two";
+        }
 
-        @Getter
-        final String description = "Minimum parentheses to keep 1+2 together.";
+        @Override
+        public String getDescription() {
+            return "Minimum parentheses to keep 1+2 together.";
+        }
 
         @Override
         public TreeVisitor<?, ExecutionContext> getVisitor() {

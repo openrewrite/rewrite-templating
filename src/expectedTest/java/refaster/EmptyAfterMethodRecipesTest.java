@@ -16,6 +16,7 @@
 package refaster;
 
 import org.junit.jupiter.api.Test;
+import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -27,6 +28,7 @@ class EmptyAfterMethodRecipesTest implements RewriteTest {
         spec.recipe(new EmptyAfterMethodRecipes.MethodInvocationRecipe());
     }
 
+    @DocumentExample
     @Test
     void removesImportOfDeletedStatement() {
         rewriteRun(

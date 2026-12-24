@@ -50,7 +50,7 @@ import static org.openrewrite.java.template.internal.Javac.*;
  * are to work around apparent bugs (or at least inconsistencies) in javac sources.
  */
 public class TreeMirrorMaker extends TreeCopier<Void> {
-    private final IdentityHashMap<JCTree, JCTree> originalToCopy = new IdentityHashMap<>();
+    private final Map<JCTree, JCTree> originalToCopy = new IdentityHashMap<>();
 
     public TreeMirrorMaker(JavacTreeMaker maker) {
         super(maker.getUnderlyingTreeMaker());

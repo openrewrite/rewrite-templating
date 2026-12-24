@@ -15,9 +15,9 @@
  */
 package org.openrewrite.java.template.internal;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.openrewrite.DocumentExample;
-import org.jspecify.annotations.Nullable;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.Tree;
 import org.openrewrite.java.JavaParser;
@@ -28,12 +28,13 @@ import org.openrewrite.java.tree.Space;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.test.RewriteTest;
 
-import static java.util.Collections.emptyList;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.java.Assertions.java;
-import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.anyPrimitive;
 import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.EmbeddingOption.SHORTEN_NAMES;
 import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.EmbeddingOption.STATIC_IMPORT_ALWAYS;
+import static org.openrewrite.java.template.internal.AbstractRefasterJavaVisitor.anyPrimitive;
 import static org.openrewrite.test.RewriteTest.toRecipe;
 
 class AbstractRefasterJavaVisitorTest implements RewriteTest {
@@ -190,7 +191,7 @@ class AbstractRefasterJavaVisitorTest implements RewriteTest {
     }
 
     private static J.Identifier identifier(@Nullable JavaType type) {
-        return new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, emptyList(), "x", type, null);
+        return new J.Identifier(Tree.randomId(), Space.EMPTY, Markers.EMPTY, List.of(), "x", type, null);
     }
 
     private static class FilesExistsVisitor extends AbstractRefasterJavaVisitor {

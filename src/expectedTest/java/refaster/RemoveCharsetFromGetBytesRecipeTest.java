@@ -16,6 +16,7 @@
 package refaster;
 
 import org.junit.jupiter.api.Test;
+import org.openrewrite.DocumentExample;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
@@ -27,6 +28,7 @@ class RemoveCharsetFromGetBytesRecipeTest implements RewriteTest {
         spec.recipe(new RemoveCharsetFromGetBytesRecipe());
     }
 
+    @DocumentExample
     @Test
     void removesImportOfArgumentType() {
         rewriteRun(

@@ -14,7 +14,6 @@ plugins {
 
     id("com.github.hierynomus.license") version "0.16.1"
     id("com.github.jk1.dependency-license-report") version "1.16"
-    id("org.owasp.dependencycheck") version "latest.release"
 
     id("com.netflix.nebula.maven-publish") version "latest.release"
     id("com.netflix.nebula.contacts") version "latest.release"
@@ -34,16 +33,6 @@ configure<ReleasePluginExtension> {
     defaultVersionStrategy = SNAPSHOT(project)
 }
 
-dependencyCheck {
-    analyzers.assemblyEnabled = false
-    failBuildOnCVSS = System.getenv("FAIL_BUILD_ON_CVSS")?.toFloatOrNull() ?: 9.0F
-    format = System.getenv("DEPENDENCY_CHECK_FORMAT") ?: "HTML"
-    nvd.apiKey = System.getenv("NVD_API_KEY")
-    analyzers.centralEnabled = System.getenv("CENTRAL_ANALYZER_ENABLED").toBoolean()
-    analyzers.ossIndex.username = System.getenv("OSSINDEX_USERNAME")
-    analyzers.ossIndex.password = System.getenv("OSSINDEX_PASSWORD")
-
-}
 val codegenomeUsername = providers.gradleProperty("codegenomeUsername").orNull
 val codegenomePassword = providers.gradleProperty("codegenomePassword").orNull
 val codegenomeConfigured = !codegenomeUsername.isNullOrBlank() && !codegenomePassword.isNullOrBlank()

@@ -29,6 +29,7 @@ import org.openrewrite.java.service.ImportService;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.MethodCall;
 import org.openrewrite.java.tree.TypeUtils;
@@ -75,6 +76,17 @@ public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionC
 
     protected static boolean isLiteral(Expression expression, @Nullable Object value) {
         return J.Literal.isLiteralValue(expression.unwrap(), value);
+    }
+
+    /**
+     * Check whether this element may be removed without a replacement, as an empty after template does.
+     * The body of a lambda or an {@code if}, for example, has to stay for the code to compile.
+     */
+    protected boolean isRemovable() {
+        Object parent = getCursor().getParentTreeCursor().getValue();
+        return parent instanceof J.Block ||
+                parent instanceof JavaSourceFile ||
+                parent instanceof J.Case && ((J.Case) parent).getType() == J.Case.Type.Statement;
     }
 
     /**

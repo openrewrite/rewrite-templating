@@ -51,4 +51,65 @@ class EmptyAfterMethodRecipesTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void removesStatementOfBlockOrCase() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  void method(int i) {
+                      if (i > 0) {
+                          System.out.println("if");
+                      }
+                      Runnable r = () -> {
+                          System.out.println("lambda");
+                      };
+                      switch (i) {
+                          case 1:
+                              System.out.println("case");
+                              break;
+                      }
+                  }
+              }
+              """,
+            """
+              class A {
+                  void method(int i) {
+                      if (i > 0) {
+                      }
+                      Runnable r = () -> {
+                      };
+                      switch (i) {
+                          case 1:
+                              break;
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void keepsStatementThatItsParentNeeds() {
+        rewriteRun(
+          java(
+            """
+              class A {
+                  void method(boolean b) {
+                      Runnable r = () -> System.out.println("lambda");
+                      if (b) System.out.println("if");
+                      else System.out.println("else");
+                      for (int i = 0; i < 3; i++) System.out.println("for");
+                      for (String s : new String[0]) System.out.println("for each");
+                      while (b) System.out.println("while");
+                      do System.out.println("do"); while (b);
+                      label: System.out.println("label");
+                  }
+              }
+              """
+          )
+        );
+    }
 }

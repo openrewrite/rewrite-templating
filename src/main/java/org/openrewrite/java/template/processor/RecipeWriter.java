@@ -428,7 +428,7 @@ class RecipeWriter {
             if (descriptor.afterTemplate == null) {
                 block.append("                    return SearchResult.found(elem);\n");
             } else {
-                block.append(generateAfterApplication(descriptor.afterTemplate, beforeParameters));
+                block.append(generateAfterApplication(descriptor.afterTemplate, beforeParameters, methodSuffix));
             }
             block.append("                }\n");
             String guard = "MethodInvocation".equals(methodSuffix) || "NewClass".equals(methodSuffix) ?
@@ -659,7 +659,7 @@ class RecipeWriter {
                 "                    }\n";
     }
 
-    private @NonNull CharSequence generateAfterApplication(TemplateDescriptor afterTemplate, Map<Name, Integer> beforeParameters) {
+    private @NonNull CharSequence generateAfterApplication(TemplateDescriptor afterTemplate, Map<Name, Integer> beforeParameters, String methodSuffix) {
         StringBuilder result = new StringBuilder();
         List<String> embedOptions = new ArrayList<>();
         JCTree.JCExpression afterReturn = getReturnExpression(afterTemplate.method);
@@ -677,6 +677,9 @@ class RecipeWriter {
             embedOptions.add("STATIC_IMPORT_ALWAYS");
         }
         if (afterTemplate.method.body.stats.isEmpty()) {
+            result.append("                    if (!isRemovable()) {\n");
+            result.append("                        return super.visit").append(methodSuffix).append("(elem, ctx);\n");
+            result.append("                    }\n");
             result.append("                    maybeRemoveImportsNoLongerReferenced(elem, null);\n");
             result.append("                    return null;\n");
             return result;

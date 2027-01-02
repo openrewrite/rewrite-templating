@@ -104,6 +104,9 @@ public class EmptyAfterMethodRecipes extends Recipe {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.length() == 0").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (!isRemovable()) {
+                                return super.visitBinary(elem, ctx);
+                            }
                             maybeRemoveImportsNoLongerReferenced(elem, null);
                             return null;
                         }
@@ -161,6 +164,9 @@ public class EmptyAfterMethodRecipes extends Recipe {
                             before = JavaTemplate.builder("System.out.println(#{s:any(java.lang.String)});").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (!isRemovable()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             maybeRemoveImportsNoLongerReferenced(elem, null);
                             return null;
                         }

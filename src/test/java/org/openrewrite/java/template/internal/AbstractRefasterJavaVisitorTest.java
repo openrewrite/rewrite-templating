@@ -27,6 +27,7 @@ import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.Space;
 import org.openrewrite.marker.Markers;
 import org.openrewrite.test.RewriteTest;
+import org.openrewrite.test.SourceSpec;
 
 import java.util.List;
 
@@ -179,6 +180,75 @@ class AbstractRefasterJavaVisitorTest implements RewriteTest {
     }
 
     @Test
+    void keepNamesThatTheSourceWritesInFull() {
+        rewriteRun(
+          spec -> spec.recipe(toRecipe(MapGetVisitor::new)),
+          java(
+            """
+              package a;
+
+              public class Base {
+                  public static class TreeMap<K, V> extends java.util.HashMap<K, V> {
+                  }
+              }
+              """,
+            SourceSpec::skip
+          ),
+          java(
+            """
+              package b;
+
+              import a.Base;
+              import java.util.Map;
+
+              class B extends Base {
+                  String test(Map<String, String> map) {
+                      return new java.util.TreeMap<>(map).getOrDefault("a", null);
+                  }
+              }
+              """,
+            """
+              package b;
+
+              import a.Base;
+              import java.util.Map;
+
+              class B extends Base {
+                  String test(Map<String, String> map) {
+                      return new java.util.TreeMap<>(map).get("a");
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void shortenNamesThatOnlyTheTemplateWritesInFull() {
+        rewriteRun(
+          spec -> spec.recipe(toRecipe(FilesExistsShortenedVisitor::new)),
+          java(
+            """
+              class A {
+                  boolean test(String name) {
+                      return java.nio.file.Paths.get(name).toFile().exists();
+                  }
+              }
+              """,
+            """
+              import java.nio.file.Files;
+
+              class A {
+                  boolean test(String name) {
+                      return Files.exists(java.nio.file.Paths.get(name));
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void anyPrimitiveChecksEveryArgument() {
         assertThat(anyPrimitive(identifier(OBJECT), identifier(OBJECT), identifier(OBJECT))).isFalse();
         assertThat(anyPrimitive(identifier(OBJECT), identifier(OBJECT), identifier(JavaType.Primitive.Int))).isTrue();
@@ -238,6 +308,54 @@ class AbstractRefasterJavaVisitorTest implements RewriteTest {
                   getCursor(),
                   ctx,
                   SHORTEN_NAMES, STATIC_IMPORT_ALWAYS
+                );
+            }
+            return super.visitMethodInvocation(elem, ctx);
+        }
+    }
+
+    private static class MapGetVisitor extends AbstractRefasterJavaVisitor {
+        private final JavaTemplate before = JavaTemplate
+          .builder("#{map:any(java.util.Map<K, V>)}.getOrDefault(#{key:any(K)}, null)")
+          .genericTypes("K", "V")
+          .build();
+        private final JavaTemplate after = JavaTemplate
+          .builder("#{map:any(java.util.Map<K, V>)}.get(#{key:any(K)})")
+          .genericTypes("K", "V")
+          .build();
+
+        @Override
+        public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+            JavaTemplate.Matcher matcher = before.matcher(getCursor());
+            if (matcher.find()) {
+                return embed(
+                  after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0), matcher.parameter(1)),
+                  getCursor(),
+                  ctx,
+                  SHORTEN_NAMES
+                );
+            }
+            return super.visitMethodInvocation(elem, ctx);
+        }
+    }
+
+    private static class FilesExistsShortenedVisitor extends AbstractRefasterJavaVisitor {
+        private final JavaTemplate before = JavaTemplate
+          .builder("#{path:any(java.nio.file.Path)}.toFile().exists()")
+          .build();
+        private final JavaTemplate after = JavaTemplate
+          .builder("java.nio.file.Files.exists(#{path:any(java.nio.file.Path)})")
+          .build();
+
+        @Override
+        public J visitMethodInvocation(J.MethodInvocation elem, ExecutionContext ctx) {
+            JavaTemplate.Matcher matcher = before.matcher(getCursor());
+            if (matcher.find()) {
+                return embed(
+                  after.apply(getCursor(), elem.getCoordinates().replace(), matcher.parameter(0)),
+                  getCursor(),
+                  ctx,
+                  SHORTEN_NAMES
                 );
             }
             return super.visitMethodInvocation(elem, ctx);

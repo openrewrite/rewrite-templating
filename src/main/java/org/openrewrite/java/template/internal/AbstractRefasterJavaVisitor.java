@@ -33,11 +33,13 @@ import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.MethodCall;
 import org.openrewrite.java.tree.TypeUtils;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import static java.util.Objects.requireNonNull;
 import static org.openrewrite.java.MethodMatcher.methodPattern;
 
 @SuppressWarnings("unused")
@@ -193,7 +195,7 @@ public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionC
             doAfterVisit(visitor);
         }
         if (optionsSet.contains(EmbeddingOption.SHORTEN_NAMES)) {
-            doAfterVisit(service(ImportService.class).shortenFullyQualifiedTypeReferencesIn(j));
+            shortenNames(cursor.getValue(), j);
         }
         if (optionsSet.contains(EmbeddingOption.SIMPLIFY_BOOLEANS)) {
             j = new SimplifyBooleanExpressionVisitor().visitNonNull(j, ctx, cursor.getParentOrThrow());
@@ -246,6 +248,47 @@ public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionC
                 }
             }
         }.reduce(tree, new LinkedHashSet<>());
+    }
+
+    /**
+     * Shortens the type names in the replacement, except for the types that the replaced tree names in full. The source
+     * may do that because the simple name means another type there, such as a nested type of a superclass.
+     */
+    private void shortenNames(J before, J after) {
+        Set<String> keepQualified = new LinkedHashSet<>();
+        qualifiedTypeNames(before).forEach(name -> keepQualified.add(qualifiedName(name)));
+        ImportService importService = service(ImportService.class);
+        if (keepQualified.isEmpty()) {
+            doAfterVisit(importService.shortenFullyQualifiedTypeReferencesIn(after));
+            return;
+        }
+        for (J.FieldAccess name : qualifiedTypeNames(after)) {
+            if (!keepQualified.contains(qualifiedName(name))) {
+                doAfterVisit(importService.shortenFullyQualifiedTypeReferencesIn(name));
+            }
+        }
+    }
+
+    /**
+     * The fully qualified names of top-level types in the tree. {@code java.util.Map.Entry} has the one of {@code Map}.
+     */
+    private static List<J.FieldAccess> qualifiedTypeNames(J tree) {
+        return new JavaIsoVisitor<List<J.FieldAccess>>() {
+            @Override
+            public J.FieldAccess visitFieldAccess(J.FieldAccess fieldAccess, List<J.FieldAccess> names) {
+                JavaType.FullyQualified type = TypeUtils.asFullyQualified(fieldAccess.getType());
+                if (type != null && type.getOwningClass() == null && fieldAccess.getName().getFieldType() == null &&
+                    fieldAccess.getSimpleName().equals(type.getClassName())) {
+                    names.add(fieldAccess);
+                    return fieldAccess;
+                }
+                return super.visitFieldAccess(fieldAccess, names);
+            }
+        }.reduce(tree, new ArrayList<>());
+    }
+
+    private static String qualifiedName(J.FieldAccess typeName) {
+        return ((JavaType.FullyQualified) requireNonNull(typeName.getType())).getFullyQualifiedName();
     }
 
     private static Set<String> findStaticImportPatterns(J j, Set<String> found) {

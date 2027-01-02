@@ -79,6 +79,9 @@ public class BooleanIdentityRecipe extends Recipe {
                         left = JavaTemplate.builder("Boolean.logicalAnd(true, #{value:any(boolean)})").build();
                     }
                     if ((matcher = left.matcher(getCursor())).find()) {
+                        if (isStatementRequired()) {
+                            return super.visitMethodInvocation(elem, ctx);
+                        }
                         if (after == null) {
                             after = JavaTemplate.builder("#{value:any(boolean)}").build();
                         }
@@ -95,6 +98,9 @@ public class BooleanIdentityRecipe extends Recipe {
                         or = JavaTemplate.builder("Boolean.logicalOr(false, #{value:any(boolean)})").build();
                     }
                     if ((matcher = or.matcher(getCursor())).find()) {
+                        if (isStatementRequired()) {
+                            return super.visitMethodInvocation(elem, ctx);
+                        }
                         if (after == null) {
                             after = JavaTemplate.builder("#{value:any(boolean)}").build();
                         }
@@ -111,6 +117,9 @@ public class BooleanIdentityRecipe extends Recipe {
                         right = JavaTemplate.builder("Boolean.logicalAnd(#{value:any(boolean)}, true)").build();
                     }
                     if ((matcher = right.matcher(getCursor())).find()) {
+                        if (isStatementRequired()) {
+                            return super.visitMethodInvocation(elem, ctx);
+                        }
                         if (after == null) {
                             after = JavaTemplate.builder("#{value:any(boolean)}").build();
                         }

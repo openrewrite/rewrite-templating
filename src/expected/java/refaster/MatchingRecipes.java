@@ -120,6 +120,9 @@ public class MatchingRecipes extends Recipe {
                             if (new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
                                 return super.visitMethodInvocation(elem, ctx);
                             }
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("(#{s:any(java.lang.String)} != null && #{s}.length() == 0)").build();
                             }
@@ -137,6 +140,9 @@ public class MatchingRecipes extends Recipe {
                         }
                         if ((matcher = before2.matcher(getCursor())).find()) {
                             if (!new org.openrewrite.java.template.MethodInvocationMatcher().matches((Expression) matcher.parameter(0))) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
+                            if (isStatementRequired()) {
                                 return super.visitMethodInvocation(elem, ctx);
                             }
                             if (after == null) {

@@ -29,7 +29,9 @@ import org.openrewrite.java.service.ImportService;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
+import org.openrewrite.java.tree.JavaSourceFile;
 import org.openrewrite.java.tree.JavaType;
+import org.openrewrite.java.tree.Loop;
 import org.openrewrite.java.tree.MethodCall;
 import org.openrewrite.java.tree.TypeUtils;
 
@@ -75,6 +77,46 @@ public abstract class AbstractRefasterJavaVisitor extends JavaVisitor<ExecutionC
 
     protected static boolean isLiteral(Expression expression, @Nullable Object value) {
         return J.Literal.isLiteralValue(expression.unwrap(), value);
+    }
+
+    /**
+     * Check whether the matched call stands where Java needs a statement, so that a replacement such as
+     * {@code a == null ? null : a.b()} would not compile.
+     */
+    protected boolean isStatementRequired() {
+        Cursor call = getCursor();
+        if (call.firstEnclosing(JavaSourceFile.class) instanceof J.CompilationUnit) {
+            Cursor parentCursor = call.getParentTreeCursor();
+            Object parent = parentCursor.getValue();
+            if (parent instanceof J.Lambda) {
+                return returnsVoid(TypeUtils.asFullyQualified(((J.Lambda) parent).getType()));
+            }
+            if (parent instanceof J.ForLoop.Control) {
+                return ((J.ForLoop.Control) parent).getCondition() != call.getValue();
+            }
+            if (parent instanceof J.Case) {
+                return ((J.Case) parent).getGuard() != call.getValue() &&
+                        !(((J.Case) parent).getType() == J.Case.Type.Rule &&
+                                parentCursor.getParentTreeCursor().getParentTreeCursor().getValue() instanceof J.SwitchExpression);
+            }
+            // The conditions of these are in parentheses, which are a tree of their own
+            return parent instanceof J.Block || parent instanceof J.Label ||
+                    parent instanceof J.If || parent instanceof J.If.Else || parent instanceof Loop;
+        }
+        return false;
+    }
+
+    private static boolean returnsVoid(JavaType.@Nullable FullyQualified functionalInterface) {
+        if (functionalInterface == null) {
+            return false;
+        }
+        for (JavaType.Method method : functionalInterface.getMethods()) {
+            // A default method has both flags
+            if (method.hasFlags(Flag.Abstract) && !method.hasFlags(Flag.Default)) {
+                return method.getReturnType() == JavaType.Primitive.Void;
+            }
+        }
+        return functionalInterface.getInterfaces().stream().anyMatch(AbstractRefasterJavaVisitor::returnsVoid);
     }
 
     /**

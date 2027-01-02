@@ -92,4 +92,78 @@ class MethodInvocationGuardsRecipesTest implements RewriteTest {
           )
         );
     }
+
+    @Test
+    void keepsCallWhereStatementIsRequired() {
+        rewriteRun(
+          java(
+            """
+              import java.util.Objects;
+              import java.util.function.Consumer;
+
+              class A {
+                  void test(Object o, int i) {
+                      Objects.equals(o, null);
+                      if (i > 0) Objects.equals(o, null);
+                      else Objects.equals(o, null);
+                      while (i++ < 3) Objects.equals(o, null);
+                      for (Objects.equals(o, null); i < 9; Objects.equals(o, null)) i++;
+                      label: Objects.equals(o, null);
+                      Runnable run = () -> Objects.equals(o, null);
+                      Consumer<Object> consumer = x -> Objects.equals(x, null);
+                      switch (i) {
+                          case 1 -> Objects.equals(o, null);
+                          default -> {
+                              Objects.equals(o, null);
+                          }
+                      }
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void replacesCallWhereValueIsUsed() {
+        rewriteRun(
+          java(
+            """
+              import java.util.Objects;
+              import java.util.function.Predicate;
+
+              class A {
+                  boolean test(Object o, int i) {
+                      if (Objects.equals(o, null)) i++;
+                      while (Objects.equals(o, null)) i++;
+                      for (; Objects.equals(o, null); ) i++;
+                      Predicate<Object> predicate = x -> Objects.equals(x, null);
+                      boolean b = switch (i) {
+                          case 1 -> Objects.equals(o, null);
+                          default -> false;
+                      };
+                      return Objects.equals(o, null);
+                  }
+              }
+              """,
+            """
+              import java.util.function.Predicate;
+
+              class A {
+                  boolean test(Object o, int i) {
+                      if (o == null) i++;
+                      while (o == null) i++;
+                      for (; o == null; ) i++;
+                      Predicate<Object> predicate = x -> x == null;
+                      boolean b = switch (i) {
+                          case 1 -> o == null;
+                          default -> false;
+                      };
+                      return o == null;
+                  }
+              }
+              """
+          )
+        );
+    }
 }

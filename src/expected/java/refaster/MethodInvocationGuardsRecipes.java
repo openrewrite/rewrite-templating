@@ -193,6 +193,9 @@ public class MethodInvocationGuardsRecipes extends Recipe {
                             before = JavaTemplate.builder("java.util.Objects.equals(#{o:any(java.lang.Object)}, null)").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{o:any(java.lang.Object)} == null").build();
                             }

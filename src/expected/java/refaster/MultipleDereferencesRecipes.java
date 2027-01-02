@@ -175,6 +175,9 @@ public class MultipleDereferencesRecipes extends Recipe {
                             before = JavaTemplate.builder("#{s:any(java.lang.String)}.isEmpty()").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)} != null && #{s}.length() == 0").build();
                             }

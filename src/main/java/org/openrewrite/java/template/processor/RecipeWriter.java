@@ -428,7 +428,7 @@ class RecipeWriter {
             if (descriptor.afterTemplate == null) {
                 block.append("                    return SearchResult.found(elem);\n");
             } else {
-                block.append(generateAfterApplication(descriptor.afterTemplate, beforeParameters));
+                block.append(generateAfterApplication(descriptor.afterTemplate, beforeParameters, methodSuffix));
             }
             block.append("                }\n");
             String guard = "MethodInvocation".equals(methodSuffix) || "NewClass".equals(methodSuffix) ?
@@ -659,7 +659,7 @@ class RecipeWriter {
                 "                    }\n";
     }
 
-    private @NonNull CharSequence generateAfterApplication(TemplateDescriptor afterTemplate, Map<Name, Integer> beforeParameters) {
+    private @NonNull CharSequence generateAfterApplication(TemplateDescriptor afterTemplate, Map<Name, Integer> beforeParameters, String methodSuffix) {
         StringBuilder result = new StringBuilder();
         List<String> embedOptions = new ArrayList<>();
         JCTree.JCExpression afterReturn = getReturnExpression(afterTemplate.method);
@@ -681,6 +681,11 @@ class RecipeWriter {
             result.append("                    return null;\n");
             return result;
         }
+        if (("MethodInvocation".equals(methodSuffix) || "NewClass".equals(methodSuffix)) && !canBeStatement(afterReturn)) {
+            result.append("                    if (isStatementRequired()) {\n");
+            result.append("                        return super.visit").append(methodSuffix).append("(elem, ctx);\n");
+            result.append("                    }\n");
+        }
 
         result
                 .append("                    if (after == null) {\n")
@@ -701,6 +706,11 @@ class RecipeWriter {
         result.append("                            ").append(String.join(", ", embedOptions)).append("\n");
         result.append("                    );\n");
         return result;
+    }
+
+    private static boolean canBeStatement(JCTree.@Nullable JCExpression expression) {
+        // Not an expression at all, such as a throw statement
+        return expression == null || TreeInfo.isExpressionStatement(TreeInfo.skipParens(expression));
     }
 
     private static boolean simplifyBooleans(JCTree.JCMethodDecl template) {

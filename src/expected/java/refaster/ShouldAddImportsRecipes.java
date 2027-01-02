@@ -202,6 +202,9 @@ public class ShouldAddImportsRecipes extends Recipe {
                             equals = JavaTemplate.builder("java.util.Objects.equals(#{a:any(int)}, #{b:any(int)})").build();
                         }
                         if ((matcher = equals.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{a:any(int)} == #{b:any(int)}").build();
                             }

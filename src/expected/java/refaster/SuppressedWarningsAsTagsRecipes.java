@@ -116,6 +116,9 @@ public class SuppressedWarningsAsTagsRecipes extends Recipe {
                                     .bindType("java.lang.String").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)} != null ? #{s}.replaceAll(#{s1:any(java.lang.String)}, #{s2:any(java.lang.String)}) : #{s}")
                                         .bindType("java.lang.String").build();
@@ -189,6 +192,9 @@ public class SuppressedWarningsAsTagsRecipes extends Recipe {
                                     .bindType("java.lang.String").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)} != null ? #{s}.replaceAll(#{s1:any(java.lang.String)}, #{s2:any(java.lang.String)}) : #{s}")
                                         .bindType("java.lang.String").build();
@@ -262,6 +268,9 @@ public class SuppressedWarningsAsTagsRecipes extends Recipe {
                                     .bindType("java.lang.String").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)} != null ? #{s}.replaceAll(#{s1:any(java.lang.String)}, #{s2:any(java.lang.String)}) : #{s}")
                                         .bindType("java.lang.String").build();
@@ -335,6 +344,9 @@ public class SuppressedWarningsAsTagsRecipes extends Recipe {
                                     .bindType("java.lang.String").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)} != null ? #{s}.replaceAll(#{s1:any(java.lang.String)}, #{s2:any(java.lang.String)}) : #{s}")
                                         .bindType("java.lang.String").build();
@@ -408,6 +420,9 @@ public class SuppressedWarningsAsTagsRecipes extends Recipe {
                                     .bindType("java.lang.String").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)} != null ? #{s}.replaceAll(#{s1:any(java.lang.String)}, #{s2:any(java.lang.String)}) : #{s}")
                                         .bindType("java.lang.String").build();
@@ -481,6 +496,9 @@ public class SuppressedWarningsAsTagsRecipes extends Recipe {
                                     .bindType("java.lang.String").build();
                         }
                         if ((matcher = before.matcher(getCursor())).find()) {
+                            if (isStatementRequired()) {
+                                return super.visitMethodInvocation(elem, ctx);
+                            }
                             if (after == null) {
                                 after = JavaTemplate.builder("#{s:any(java.lang.String)} != null ? #{s}.replaceAll(#{s1:any(java.lang.String)}, #{s2:any(java.lang.String)}) : #{s}")
                                         .bindType("java.lang.String").build();
